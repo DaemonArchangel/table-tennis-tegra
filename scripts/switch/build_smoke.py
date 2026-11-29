@@ -103,6 +103,9 @@ def main():
                  "--parallel", args.jobs], env)
             nro = require_file(build / "tt-tegra-smoke.nro")
             elf = require_file(build / "tt-tegra-smoke")
+            elf_symbols = output(str(nm), str(elf))
+            if not re.search(r"^0000000000000000 T _start$", elf_symbols, re.M):
+                raise ValueError("ELF entry _start is not at zero; do not deploy the NRO")
             print("NRO:", nro, "SHA256:", sha256(nro), flush=True)
             print("ELF (keep for diagnostics):", elf, flush=True)
         else:
