@@ -1,6 +1,6 @@
 # Table Tennis Tegra — maintainer and agent handoff
 
-**Start here.** This document is the durable entry point for a new maintainer, contributor, AI-assisted development session, or downstream fork. Chat history is not required. Last substantive update: 2026-11-29. This is a development project, not a playable Switch release.
+**Start here.** This document is the durable entry point for a new maintainer, contributor, AI-assisted development session, or downstream fork. Chat history is not required. Last substantive update: 2026-11-29 (G1 patch inventory). This is a development project, not a playable Switch release.
 
 ## 1. Read this before changing anything
 
@@ -33,9 +33,9 @@ Game edition: unmodified USA/Europe Xbox 360 retail disc; Title ID 545407DF. Loc
 **Source-only preliminary research.** The fork contains the Linux port and Tegra documentation. No Horizon SDK code is integrated, no Switch build script or working cross target exists, no retail code has been generated in this audit, no NRO exists, no Switch run or measured Table Tennis CPU/GPU performance exists. The user has expressed interest in discussing additional CPU optimizations later; no specific new technique has yet been supplied.
 
 Completed: fork acquisition, inspection of key source and build files, initial dependency/optimization research, Phase 1 notes, upstream attribution, archival README.
-In progress: complete SDK compatibility and patch inventory, then target toolchain and minimal runtime smoke test.
+In progress: SDK compatibility. All 30 SDK patches enumerated and classified in [SDK_COMPATIBILITY.md](SDK_COMPATIBILITY.md); priority 0005, 0006, 0028 have exact candidate source hunk matches. Candidate already contains 0001 and a replacement for 0021. Next run the [read-only audit helper](../scripts/switch/check_sdk_patches.py) on a clean pinned full checkout, validate the offline host API and generated-code ABI, then build a minimal runtime smoke test.
 Not started: game-specific NX compile/link, first boot, rendering, offline match, optimization experiments, packaging.
-Current blockers: no local retail XEX/generated source or tested devkitA64/Mesa environment was available; repository connector permits individual file reads but not a reliable full directory tree in this session. Obtain a full checkout before claiming exhaustive patch review. No exact compiler, Mesa build or hardware firmware version has been selected or measured.
+Current blockers: no local retail XEX/generated source or tested devkitA64/Mesa environment was available; direct Git clone is blocked by DNS in this session; GitHub directory API enumeration succeeded and all 30 patches were reviewed at source level. Full checkout and real Git application checks remain necessary. No exact compiler, Mesa build or hardware firmware version has been selected or measured.
 
 ## 4. Repository navigation
 
@@ -86,7 +86,7 @@ git rev-parse HEAD
 git ls-files project/sdk-patches
 git ls-files project/sdk-overrides
 ```
-Use the output to build a patch inventory. For each patch record files, intent, upstream status, license, conflicts with candidate NX SDK, disposition (retain/reimplement/defer/obsolete), and test. Inspect patches rather than blindly applying them. Pin candidate sources independently, including driver, toolchain versions and dependency checksums. Use the existing desktop build as a local reference:
+Use [SDK_COMPATIBILITY.md](SDK_COMPATIBILITY.md) as the existing patch inventory; validate it against your full checkout and run the helper described there. For each patch update files, intent, upstream status, license, conflicts with candidate NX SDK, disposition (retain/reimplement/defer/obsolete), and test. Inspect patches rather than blindly applying them. Pin candidate sources independently, including driver, toolchain versions and dependency checksums. Use the existing desktop build as a local reference:
 ```sh
 ./build.sh --iso /path/to/your/verified/TableTennis.iso
 ```
@@ -119,7 +119,7 @@ Horizon constraints from upstream hardware measurements: three application CPU c
 | Gate | Required evidence | Status |
 |---|---|---|
 | G0 baseline | Exact commits, source inventory, desktop reproducibility | Partial |
-| G1 SDK compatibility | Full patch table, API/ABI comparison, license review, pinned dependencies | In progress |
+| G1 SDK compatibility | Full patch table, API/ABI comparison, license review, pinned dependencies | Source matrix complete; real patch checks and ABI pending |
 | G2 runtime smoke | No-game NRO + ELF, SD logging, alloc/mapping/thread/timer/input/audio/Vulkan probes | Not started |
 | G3 game compile | Verified XEX generation and all 27 patches; successful cross link | Not started |
 | G4 boot | Real hardware first entry, first rendered frame, crash logs | Not started |
