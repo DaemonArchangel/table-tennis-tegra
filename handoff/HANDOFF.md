@@ -1,0 +1,157 @@
+# Table Tennis Tegra — maintainer and agent handoff
+
+**Start here.** This document is the durable entry point for a new maintainer, contributor, AI-assisted development session, or downstream fork. Chat history is not required. Last substantive update: 2026-11-29. This is a development project, not a playable Switch release.
+
+## 1. Read this before changing anything
+
+1. Inspect the current branch, commit, uncommitted changes and recent history. Do not assume this snapshot is still current.
+2. Read [DEVNOTES.md](../DEVNOTES.md), the chronological Tegra work log, then [the inherited Linux devlog](../docs/DEVLOG.md) and [archived upstream README](UPSTREAM_README.md). The latter is a verbatim archive of the old root README; its relative paths were written for the repository root, and its release links refer to upstream Linux releases, not Tegra releases.
+3. Read [LICENSE](../LICENSE) and the upstream notices before copying or distributing any code.
+4. Reconcile current code with the status and gates below. Continue the earliest unvalidated gate unless the maintainer explicitly changes the order.
+5. After meaningful work, update DEVNOTES.md and this handoff's current-status section. Record exact commit hashes, commands, tool versions, errors, experiments, test results and outstanding issues. Separate measured facts from predictions. Do not invent successful builds or hardware results.
+6. Preserve the root README as an empty file for now, per the maintainer's explicit request. This folder is developer-facing, not marketing or installation documentation.
+
+## 2. Identity, objective and provenance
+
+Repository: https://github.com/DaemonArchangel/table-tennis-tegra (main).
+Goal: native Horizon OS homebrew port of Rockstar Games Presents Table Tennis (Xbox 360) on original Nintendo Switch Erista and Mariko hardware. Use static PowerPC-to-C++ recompilation, native AArch64 code and a Horizon-compatible ReXGlue runtime. No full Xbox 360 CPU emulator, x86 translation layer, Switchroot or proprietary Switch SDK is intended. Aim for correct offline gameplay with 60 Hz simulation; stock-clock 720p60 is aspirational and unverified.
+
+| Reference | Exact baseline / status |
+|---|---|
+| Fork baseline | [4a66af971728044fb41075b796c67fa01f134ddc](https://github.com/DaemonArchangel/table-tennis-tegra/commit/4a66af971728044fb41075b796c67fa01f134ddc) |
+| Original Windows recompilation | [davidptrssvea/Table-Tennis-Rockstar-PC](https://github.com/davidptrssvea/Table-Tennis-Rockstar-PC), MIT integration |
+| Immediate game foundation | [ThisIsAkill/Table-Tennis-Linux](https://github.com/ThisIsAkill/Table-Tennis-Linux), MIT integration, Vulkan; Linux/Steam Deck and experimental Apple Silicon |
+| Existing host SDK | [ReXGlue v0.10.0](https://github.com/rexglue/rexglue-sdk/tree/f5337cdc947ff6d4c4196737e2c807a48f2a1fc2) (f5337cdc947ff6d4c4196737e2c807a48f2a1fc2), pinned by build.sh |
+| Candidate Horizon runtime | [nebadasSwifty/masseffect-nx](https://github.com/nebadasSwifty/masseffect-nx/tree/650e14ef109fb0d39bd68ba8d7af61fe459265b8), inspected at 650e14ef109fb0d39bd68ba8d7af61fe459265b8; not yet imported or validated |
+| Phase 1 audit | [13e22ffc300cd38234771812b341b3662a8b592d](https://github.com/DaemonArchangel/table-tennis-tegra/commit/13e22ffc300cd38234771812b341b3662a8b592d) |
+| Archived upstream README | [727e68daa76b4c8166866dfe9e74d7975a479155](https://github.com/DaemonArchangel/table-tennis-tegra/commit/727e68daa76b4c8166866dfe9e74d7975a479155), original blob 4089ef9850fab1ba75a2332070cc7985769702b1 |
+
+Game edition: unmodified USA/Europe Xbox 360 retail disc; Title ID 545407DF. Local preparation must validate the edition using the existing tools. Keep retail material and generated game code private. No game assets, XEX, ISO, extracted RPFs, generated C++, compiled game NRO, private symbols/logs containing game material or credentials should be committed or publicly distributed. Preserve game-free release policy. A local user-generated NRO is the goal, not a precompiled public game download.
+
+## 3. Current status (as of this handoff)
+
+**Source-only preliminary research.** The fork contains the Linux port and Tegra documentation. No Horizon SDK code is integrated, no Switch build script or working cross target exists, no retail code has been generated in this audit, no NRO exists, no Switch run or measured Table Tennis CPU/GPU performance exists. The user has expressed interest in discussing additional CPU optimizations later; no specific new technique has yet been supplied.
+
+Completed: fork acquisition, inspection of key source and build files, initial dependency/optimization research, Phase 1 notes, upstream attribution, archival README.
+In progress: complete SDK compatibility and patch inventory, then target toolchain and minimal runtime smoke test.
+Not started: game-specific NX compile/link, first boot, rendering, offline match, optimization experiments, packaging.
+Current blockers: no local retail XEX/generated source or tested devkitA64/Mesa environment was available; repository connector permits individual file reads but not a reliable full directory tree in this session. Obtain a full checkout before claiming exhaustive patch review. No exact compiler, Mesa build or hardware firmware version has been selected or measured.
+
+## 4. Repository navigation
+
+| Path | Role |
+|---|---|
+| build.sh | Existing Linux x86-64 / Apple Silicon host build. Do not break it. |
+| project/CMakeLists.txt | C++23 game host, generated code target, static libchdr, desktop plugin staging; TT_GENERATED_OPT controls generated-code optimization independently. |
+| project/cmake/rexglue.cmake | SDK integration; finds SDK package or source, generated default sources and recompilation PCH. |
+| project/tabletennis_manifest.toml | v0.10.0 local codegen entrypoint ../private_work/default.xex; output generated/default; overrides.toml. |
+| project/overrides.toml | Game-specific function boundaries, branch thunks, registration. Retain and validate. |
+| project/tools/patch_native.py, native_edits.json | 27 hash-checked patch rules: 26 functions and one PCH. Exact input/output hashes and offsets; fails closed on changed generator output. |
+| project/tools/patch_menu.py | Local Flash/RPF menu patches, language changes. Never distribute modified retail archives. |
+| project/src/main.cpp, tabletennis_app.h | Application entry and game hooks; architecture-dependent intrinsics, desktop integration. |
+| project/src/frame_pacer.cpp, time_now.h | Monotonic frame timing; pre-swap pacing; GPU wait pause defaults to 100 microseconds. |
+| project/src/native_res.cpp | Native size hooks, 640x360 minimum, EDRAM and pixel-count checks. |
+| project/sdk-overrides/rex_app.cpp | Desktop ISO/CHD adapter, SDL input/audio and startup. Horizon needs a different host path. |
+| project/sdk-patches/ | Local patched SDK engine changes; inventory before any merge. |
+| docs/DEVLOG.md | Inherited upstream engineering history. Preserve. |
+| server/, scripts/install/, scripts/release/, tools/installer/ | Desktop networking, packaging and installer; defer from core NX milestone. |
+| DEVNOTES.md | Chronological Tegra research and implementation log. |
+
+## 5. Architecture and build contract
+
+Preferred initial design (provisional):
+- Host: Linux x86-64 or a suitable macOS host for preparation; pin the existing generator and patches. Use host Python/CMake/Ninja/Clang, not Switch executables, for extraction and generation.
+- Target: devkitA64/GCC, C++23, libnx, ARMv8-A Cortex-A57, statically linked ReXGlue runtime and Mesa Horizon NVK/Vulkan. Retain symbol-bearing ELF privately and package NRO locally.
+- Use extracted game_root for first boot, not direct ISO or CHD. Mass Effect NX documents absence of file mmap and dlopen on Horizon; its runtime can read mapped files into RAM, making a full-disc image unsuitable without a different streaming adapter. FAT32 also constrains individual file sizes.
+- Use full application-memory launch mode; not applet mode. Validate SD paths, logs, guest saves, HID, audio and suspend/resume on hardware.
+- Keep a platform-specific target and scripts separate from desktop code. Names such as build_switch.sh and project/platform/horizon are proposals, not existing paths.
+- Use the stock Xenos GPU translation first for correctness; if it is too expensive, profile and specialize for RAGE command streams. Do not import Mass Effect's Unreal-specific hooks or assume render performance transfers.
+
+### Candidate runtime build evidence
+
+At the pinned Mass Effect revision:
+- sdk/cmake/rexglue_switch.cmake requires REXGLUE_SWITCH_NVK_SDK pointing to the portlibs/switch directory containing lib/libvulkan.a. It configures static NVK, libnx startup, diagnostics and NRO packaging via rexglue_switch_configure_target and rexglue_switch_add_nro.
+- tools/switch/cmake/switch-devkitA64.cmake uses CMAKE_SYSTEM_NAME=Generic, REXGLUE_PLATFORM_SWITCH=ON, Vulkan ON/D3D12 OFF, aarch64-none-elf GCC, Cortex-A57 tuning, libnx specs, TLS/PIE flags. Its GPL provenance must be respected; write our own configuration or comply with applicable terms.
+- tools/build_host.sh builds the host generator separately; tools/build_nro.sh builds with devkitA64 and separately prepared NVK SDK. It checks for a patched NVK symbol, demonstrating that an arbitrary Vulkan library is not automatically compatible.
+- The SDK candidate is a reference, not a drop-in guarantee. Compare generated header macros, PPCContext layout, guest function registration/dispatch, weak hooks, kernel interfaces, static GPU registration, app startup, texture callbacks, exception ABI, floating-point state and compiler behavior before linking.
+
+### Next concrete implementation gate
+
+From a clean clone, create an isolated work branch (do not rewrite main):
+```sh
+git clone https://github.com/DaemonArchangel/table-tennis-tegra.git
+cd table-tennis-tegra
+git switch -c horizon-bringup
+git rev-parse HEAD
+git ls-files project/sdk-patches
+git ls-files project/sdk-overrides
+```
+Use the output to build a patch inventory. For each patch record files, intent, upstream status, license, conflicts with candidate NX SDK, disposition (retain/reimplement/defer/obsolete), and test. Inspect patches rather than blindly applying them. Pin candidate sources independently, including driver, toolchain versions and dependency checksums. Use the existing desktop build as a local reference:
+```sh
+./build.sh --iso /path/to/your/verified/TableTennis.iso
+```
+This is the inherited documented command, not a command executed in the audit. Do not run a target build before generated code and the target SDK contract are understood. Build a minimal no-game NRO smoke test first to isolate libnx, NVK, memory, threads and logging. Then compile/link original generated game code and validate the full hash manifest before making generator changes.
+
+### Patch migration priorities
+Preserve Vulkan texture exponent/lighting fixes, ARM floating-point exception handling, audio wait behavior, removal of per-register debug lookup, frame timing and guest function registration. Replace Linux PROCMAP_QUERY/file mmap/dynamic plugin assumptions with Horizon implementations. Review texture load callbacks and native-res hooks; keep 10 MiB original EDRAM semantics initially, defer 20 MiB extension and fidelity effects. Defer desktop updater, network play, photo mode, HD textures and unnecessary desktop UI. Bring back audio, controller and saves for the first playable milestone.
+
+## 6. CPU optimization research and gates
+
+Mass Effect NX contributors measured useful reductions from direct calls, register localization, nonvolatile guest access and instruction lowering; reported main-thread time about 32.4 to 29 ms in their game. These figures are not predictions for Table Tennis. Their profile notes roughly 13% fewer instructions and 3% main-thread time from local-register/codegen changes. Read their pinned sources:
+- [Porting guide](https://github.com/nebadasSwifty/masseffect-nx/blob/650e14ef109fb0d39bd68ba8d7af61fe459265b8/docs/porting-another-game.md)
+- [Platform notes](https://github.com/nebadasSwifty/masseffect-nx/blob/650e14ef109fb0d39bd68ba8d7af61fe459265b8/docs/platform-notes.md)
+- [Toolchain](https://github.com/nebadasSwifty/masseffect-nx/blob/650e14ef109fb0d39bd68ba8d7af61fe459265b8/docs/toolchain.md)
+- [Optimization paths](https://github.com/nebadasSwifty/masseffect-nx/blob/650e14ef109fb0d39bd68ba8d7af61fe459265b8/docs/optimization-paths.md)
+- [Performance history](https://github.com/nebadasSwifty/masseffect-nx/blob/650e14ef109fb0d39bd68ba8d7af61fe459265b8/docs/performance-history.md)
+- [Actual generator options](https://github.com/nebadasSwifty/masseffect-nx/blob/650e14ef109fb0d39bd68ba8d7af61fe459265b8/app/perf_overrides.toml)
+
+A: correctness baseline with the original generator and verified patch hashes. Proposed compiler flags include -O3, -march=armv8-a+crc+crypto, -mtune=cortex-a57, -ffp-contract=off, -fno-strict-aliasing. Audit actual toolchain ABI flags; no indiscriminate fast-math, no ARMv8.1 LSE assumption.
+B: incrementally test cr_as_local, xer_as_local, ctr_as_local, non_volatile_as_local, non_argument_as_local. Analyze register read-before-write with control flow; keep split-function and special-callee semantics, hook boundary synchronization.
+C: direct unhooked calls, link-register store reduction, D-form address calculation (must preserve 32-bit wrapping), fctiwz_inline (NaN/overflow semantics), dcbt_prefetch. Do not reuse Mass Effect-specific guest addresses or LR exclusions.
+D: experimental skip_msr, reserved_as_local, args_in_registers and nonvolatile guest memory. Prove ordering, atomics/reservation correctness, polling and hook compatibility. No blanket removal of volatile or locks. Native NEON/endian improvements and differential-tested hot function replacements are candidates.
+
+Never disable patch hash verification to accommodate new output. Use separately validated profile-specific rules or tested semantic transforms. Retain original fallback. Mass Effect NX found arguments-in-registers reduced instructions without measurable incremental speed and LTO/PGO/function ordering had no measurable gain in its tests; do not prioritize blindly.
+
+Horizon constraints from upstream hardware measurements: three application CPU cores, approximately 3189 MB full-app limit in that setup, mapping count limits and 2 MiB granules, no arbitrary file mmap, per-thread exception stacks, vector-state exception risks, guest scheduling priority 0x3B and restricted cntvct_el0 access. Treat these as upstream observations to verify, not assumptions about every firmware configuration.
+
+## 7. Acceptance gates and measurement
+
+| Gate | Required evidence | Status |
+|---|---|---|
+| G0 baseline | Exact commits, source inventory, desktop reproducibility | Partial |
+| G1 SDK compatibility | Full patch table, API/ABI comparison, license review, pinned dependencies | In progress |
+| G2 runtime smoke | No-game NRO + ELF, SD logging, alloc/mapping/thread/timer/input/audio/Vulkan probes | Not started |
+| G3 game compile | Verified XEX generation and all 27 patches; successful cross link | Not started |
+| G4 boot | Real hardware first entry, first rendered frame, crash logs | Not started |
+| G5 gameplay | Main menu, exhibition match, ball physics, controls, audio, saves | Not started |
+| G6 optimize | Fixed fixture, same clocks/resolution/cache, repeat A/B, correctness and performance data | Not started |
+| G7 release | Local build documentation, game-free packaging, license notices, both hardware revisions tested | Not started |
+
+60 FPS requires 16.667 ms frame cadence. The game advances simulation per frame; a 30 FPS cap is not a safe substitute for 60 Hz simulation without verifying timing behavior. Record guest frames, GPU completion, main/render/audio core-ms, p50/p95/p99 frame times, allocation peaks, temperature/clocks, test sequence and correctness. Measure stock clocks first. Lower render size may not help CPU-bound scenes. Test cold and warm shader caches; keep symbol-bearing ELF and crash logs locally. Compare deterministic fixtures and score/physics/save outcomes. Record failures and no-gain experiments too.
+
+Mass Effect's porting guide explicitly calls that port unfinished (~25 FPS vs 30 target at its documented snapshot). It reported very slow initial GPU emulation, necessitating a more specialized renderer. This is a warning about renderer and memory-watching costs, not a speed forecast for our game.
+
+## 8. Attribution, rights, and downstream forks
+
+Preserve the original MIT notices for davidptrssvea and Akhil Moola (ThisIsAkill), BSD-3-Clause notices for ReXGlue (Tom Clay) and Xenia (Ben Vanik and contributors), and relevant third-party notices. Credit NebadasSwifty and upstream StevensND/NFSMW-NX for the Horizon runtime and optimization work. Credit Mesa, XenosRecomp, libnx, SIMDe and other authors as applicable. Mass Effect NX's app/tools/docs are GPL-3.0; its SDK uses BSD-3-Clause, and other components have distinct licenses. Verify per-file provenance and redistribution duties before import. Credit alone is insufficient. No Mass Effect code has been copied during this audit; this is original handoff documentation summarizing findings. No project license grants rights to Rockstar/Take-Two game data. See existing licenses/ and upstream license files. If distributing separately licensed tooling or binaries, review applicable source/notice obligations, including any LGPL components.
+
+## 9. Session restart prompt (copyable)
+
+```text
+We are continuing https://github.com/DaemonArchangel/table-tennis-tegra.
+Read handoff/HANDOFF.md, DEVNOTES.md and relevant code at current HEAD.
+Verify the branch, commit, actual changes and dependencies; do not assume prior
+chat access or that planned work succeeded. Continue the first unvalidated
+acceptance gate. Preserve game-free distribution, licenses, credits, hash
+validation and existing desktop behavior. Keep the root README empty until
+the maintainer asks otherwise. Record exact changes, tests, failures and next
+steps in the repo, and distinguish source inspection from real builds and
+Switch measurements. Ask only for truly missing inputs; never request or
+publish proprietary game files.
+```
+
+For an independent downstream fork, substitute the fork's URL, preserve upstream links and credit, document any deviations and verify the same gates.
+
+## 10. Maintenance convention
+
+After each milestone update the status, latest verified commits, dependency pins, outstanding blockers and next action here; append detailed observations to DEVNOTES.md. Keep historical source files and original notices. Mark untested choices explicitly. Do not replace old observations with unsupported claims. If work moves to another branch, record that branch and exact commit and link it from the handoff on main when appropriate.
