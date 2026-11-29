@@ -80,3 +80,13 @@ Tested the helper locally using a synthetic Git repository with a nested sdk/CMa
 5. Record exact build commands and versions, test results and blockers in DEVNOTES.md, update handoff/HANDOFF.md. G1 remains partial until API/ABI and real patch checks pass.
 
 Credit: davidptrssvea and Akhil Moola (ThisIsAkill) for the game and Linux patch series; Tom Clay and Xenia contributors for ReXGlue; NebadasSwifty and StevensND/NFSMW-NX for the Horizon runtime and performance research. Preserve individual MIT/BSD/GPL and other notices. No Mass Effect application or tool source copied here; audit helper is original.
+
+## 2026-11-29 — real GitHub Actions patch verification
+
+[Workflow](../.github/workflows/horizon-sdk-check.yml), commit db1ccc61d0011ad8a3a09e66cb3dbf08ace95352, [run 46315534245](https://github.com/DaemonArchangel/table-tennis-tegra/actions/runs/46315534245), job 141511452262: **success**, verified through run status and job logs. Artifact horizon-sdk-audit (15331493380) contains all-patches.json, priority-patches.json and sequence.txt.
+
+- Exact pinned candidate fetched on clean runner; Python and shell syntax checks passed.
+- Independent forward applicability: 0002, 0004, 0005, 0006, 0007, 0008, 0009, 0011, 0014, 0015, 0026, 0028, 0029 (13).
+- Context mismatch: remaining 17; none reverse-only or ambiguous. Some changes are already superseded (0001, 0021), some depend on earlier patches, and others conflict with Horizon code. Forward applicability does not establish semantic or platform compatibility.
+- Priority 0005, 0006, 0028 independently forward-applicable AND successfully applied in sequence in a disposable checkout; git diff --check passed, 2 files changed, 22 insertions, 8 deletions. No modified SDK committed or distributed.
+- G1 real patch checks passed; generated-code ABI and offline host API validation remain open. G2 uses pristine pinned runtime first. No C++ build, NRO, or device run in this workflow. Local Mesa driver build is next; do not modify candidate checkout with priority patches before pristine smoke test.
