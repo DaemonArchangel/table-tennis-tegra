@@ -44,7 +44,24 @@ jobs:
           test "$(git -C "$candidate" rev-parse HEAD)" = "$NX_PIN"
           python3 scripts/switch/check_sdk_patches.py "$candidate" --priority-only | tee ci-logs/priority-patches.json
           python3 "$candidate/tools/fetch_thirdparty.py" 2>&1 | tee ci-logs/thirdparty.log
+          python3 scripts/switch/prepare_sdk.py "$candidate" | tee ci-logs/ffmpeg-config.log
+      - name: Identify devkitPro base image
+        id: base
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker pull devkitpro/devkita64:latest
+          digest=$(docker image inspect --format '{{.Id}}' devkitpro/devkita64:latest)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "$digest" | tee ci-logs/devkit-base.txt
+      - name: Restore validated Mesa SDK
+        id: mesa-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/mesa-sdk
+          key: mesa-nvk-v1-${{ runner.os }}-${{ env.NX_PIN }}-${{ env.MESA_PIN }}-${{ steps.base.outputs.digest }}-O2
       - name: Build pinned patched Mesa NVK
+        if: steps.mesa-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -69,7 +86,25 @@ jobs:
           sha256sum "$RUNNER_TEMP/mesa-sdk/opt/devkitpro/portlibs/switch/lib/libvulkan.a" | tee ci-logs/mesa-sha256.txt
           docker image inspect --format '{{.Id}} {{json .RepoDigests}}' devkitpro-mesa-rust | tee ci-logs/mesa-image.txt
           docker run --rm devkitpro-mesa-rust rustc --version --verbose | tee ci-logs/mesa-rust.txt
+          cp ci-logs/mesa-source.txt ci-logs/mesa-image.txt ci-logs/mesa-rust.txt ci-logs/mesa-marker.txt ci-logs/mesa-nm-warnings.txt ci-logs/mesa-member-count.txt "$RUNNER_TEMP/mesa-sdk/"
+          (cd "$RUNNER_TEMP/mesa-sdk" && sha256sum opt/devkitpro/portlibs/switch/lib/libvulkan.a > SHA256SUMS)
+      - name: Verify Mesa SDK checksum and provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/mesa-sdk"
+          sha256sum -c SHA256SUMS
+          grep -F "$MESA_PIN" SOURCE.txt
+          grep -F 'mesa-switch-masseffect.patch' SOURCE.txt
+          cp mesa-*.txt "$GITHUB_WORKSPACE/ci-logs/"
+      - name: Cache validated Mesa SDK before smoke compilation
+        if: steps.mesa-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/mesa-sdk
+          key: ${{ steps.mesa-cache.outputs.cache-primary-key }}
       - name: Release Mesa build intermediates
+        if: steps.mesa-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
