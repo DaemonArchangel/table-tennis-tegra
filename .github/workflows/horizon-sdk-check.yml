@@ -1,0 +1,71 @@
+name: Horizon SDK compatibility
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'project/sdk-patches/**'
+      - 'scripts/switch/**'
+      - '.github/workflows/horizon-sdk-check.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NX_PIN: 650e14ef109fb0d39bd68ba8d7af61fe459265b8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate build wrapper syntax
+        run: |
+          python3 -m py_compile scripts/switch/check_sdk_patches.py scripts/switch/build_smoke.py
+          bash -n scripts/switch/build_smoke_docker.sh
+      - name: Fetch pinned external SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init "$RUNNER_TEMP/masseffect-nx"
+          git -C "$RUNNER_TEMP/masseffect-nx" remote add origin https://github.com/nebadasSwifty/masseffect-nx.git
+          git -C "$RUNNER_TEMP/masseffect-nx" fetch --depth=1 origin "$NX_PIN"
+          git -C "$RUNNER_TEMP/masseffect-nx" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/masseffect-nx" rev-parse HEAD)" = "$NX_PIN"
+      - name: Independent patch inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p audit-results
+          python3 scripts/switch/check_sdk_patches.py "$RUNNER_TEMP/masseffect-nx" | tee audit-results/all-patches.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("audit-results/all-patches.json").read_text())
+          assert len(data["results"]) == len(list(Path("project/sdk-patches").glob("*.patch")))
+          for row in data["results"]:
+              print(row["patch"], row["state"])
+          PY
+      - name: Priority patches must apply independently and in sequence
+        shell: bash
+        run: |
+          set -euo pipefail
+          candidate="$RUNNER_TEMP/masseffect-nx"
+          python3 scripts/switch/check_sdk_patches.py "$candidate" --priority-only | tee audit-results/priority-patches.json
+          # Disposable checkout only. Never commit or publish the modified SDK.
+          for id in 0005 0006 0028; do
+            patches=( "$GITHUB_WORKSPACE"/project/sdk-patches/"$id"-*.patch )
+            test "${#patches[@]}" -eq 1
+            git -C "$candidate" apply --check --directory=sdk "${patches[0]}"
+            git -C "$candidate" apply --directory=sdk "${patches[0]}"
+            echo "Applied $id" | tee -a audit-results/sequence.txt
+          done
+          git -C "$candidate" diff --check
+          git -C "$candidate" diff --stat | tee -a audit-results/sequence.txt
+      - name: Retain audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: horizon-sdk-audit
+          path: audit-results/
+          if-no-files-found: warn
