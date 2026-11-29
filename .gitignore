@@ -39,3 +39,11 @@ generated/
 tt-recomp.ini
 scripts/autotest.local
 dist-deck/
+
+# Switch local outputs and extracted game data (never publish these by accident).
+*.nro
+*.nacp
+*.elf
+*.chd
+game_root/
+/sdk-audit.json
