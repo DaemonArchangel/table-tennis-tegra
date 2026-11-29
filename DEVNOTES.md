@@ -1,0 +1,58 @@
+# Table Tennis Tegra — development notes
+
+## 2026-11-29 — Phase 1: preliminary source and dependency audit
+
+Status: research only; no game/runtime source changes, cross-build or hardware tests performed.
+
+### Baseline and objectives
+- Table Tennis fork baseline: [4a66af971728044fb41075b796c67fa01f134ddc](https://github.com/DaemonArchangel/table-tennis-tegra/commit/4a66af971728044fb41075b796c67fa01f134ddc).
+- Upstream: [ThisIsAkill/Table-Tennis-Linux](https://github.com/ThisIsAkill/Table-Tennis-Linux), derived from [davidptrssvea/Table-Tennis-Rockstar-PC](https://github.com/davidptrssvea/Table-Tennis-Rockstar-PC).
+- Original supported disc: USA/Europe retail, title ID 545407DF. Generate game code locally from the user's lawful copy; do not commit XEX, ISO, generated functions or private builds.
+- Existing SDK pin in build.sh: ReXGlue v0.10.0, f5337cdc947ff6d4c4196737e2c807a48f2a1fc2. C++23. Preserve desktop reference and existing license notices.
+- Target: Horizon OS, original Switch Erista/Mariko, AArch64, devkitA64/libnx, static Mesa NVK/Vulkan, NRO and symbol-bearing ELF. 60 Hz gameplay is a target, not measured performance.
+- Runtime candidate: [NebadasSwifty/masseffect-nx](https://github.com/nebadasSwifty/masseffect-nx) at inspected revision [650e14ef109fb0d39bd68ba8d7af61fe459265b8](https://github.com/nebadasSwifty/masseffect-nx/commit/650e14ef109fb0d39bd68ba8d7af61fe459265b8). Version label alone does not prove ABI or codegen equivalence.
+
+### Source findings and migration plan
+| Area | Finding / next step |
+| --- | --- |
+| build.sh | Linux x86-64 and Apple Silicon; split host generation and target cross-build. Keep desktop unchanged. |
+| project/cmake/rexglue.cmake | Host SDK discovery and generated-code target; use the target SDK's Switch integration only after comparing generated interfaces. |
+| project/CMakeLists.txt | Desktop runtime and GPU plugin staging, C++23, vendored static libchdr, texture hook, TT_GENERATED_OPT. Create conditional static target; defer CHD initially. |
+| project/tabletennis_manifest.toml, overrides.toml | Existing function registration and entrypoint evidence are game-specific; retain. |
+| project/tools/patch_native.py, native_edits.json | 27 rules (26 functions plus PCH), exact hashes/offsets; fail closed. Baseline generate and patch using pinned host SDK; inspect compatibility with NX runtime. Optimized generator needs validated profile-specific rules or semantic transforms, never disable hash verification. |
+| project/src/main.cpp, frame_pacer.cpp, time_now.h, tabletennis_app.h | Audit architecture guards, hooks, monotonic clock and scheduler. Current GPU polling pause defaults to 100 us; frame pacing spins near deadline. Measure on NX. |
+| project/src/native_res.cpp | Custom dimensions accepted from 640x360 subject to memory/EDRAM limits; initial diagnostic targets 640x360 and 854x480, 1280x720 as later goal. Verify UI and game timing. |
+| project/sdk-overrides/rex_app.cpp | Desktop ISO/CHD and SDL application adapter; prefer extracted game_root and NX startup for first boot. |
+| project/sdk-patches | Preserve lighting/exponent correction, audio blocking, removal of register debug overhead, game timing and ARM FP control fix. Replace Linux PROCMAP_QUERY/file-mmap assumptions with NX implementation. Review texture hook and EDRAM extension separately; initially retain original 10 MiB semantics. Full patch-by-patch application audit pending. |
+
+Keep optional network, updates, photo mode, texture packs and desktop UI outside first-boot scope. Audio, input and saves are needed for a playable milestone. For FAT32 avoid requiring a single large ISO; extracted user assets initially.
+
+### Horizon runtime considerations
+Mass Effect NX documents full application memory (~3189 MB on its setup), three game-available cores, sparse guest mapping substitutes with 2 MiB granularity, mapping limits, exception stack isolation and vector-state risks, priority 0x3B for time-sliced game threads, and restrictions on direct virtual counter access. Confirm these in our configuration. No desktop mmap, shared GPU plugin or raw cntvct_el0 assumption. The candidate's sdk/cmake/rexglue_switch.cmake provides static NVK linking and NRO packaging. Its toolchain uses Cortex-A57 tuning and libnx-compatible ARMv8-A flags. Do not assume stock-clock 60 FPS: Mass Effect needed substantial renderer changes and is not a comparable benchmark.
+
+### CPU optimization plan (credit: Mass Effect NX and its upstream authors)
+Reference: [toolchain](https://github.com/nebadasSwifty/masseffect-nx/blob/650e14ef109fb0d39bd68ba8d7af61fe459265b8/docs/toolchain.md), [optimization paths](https://github.com/nebadasSwifty/masseffect-nx/blob/650e14ef109fb0d39bd68ba8d7af61fe459265b8/docs/optimization-paths.md), [perf_overrides.toml](https://github.com/nebadasSwifty/masseffect-nx/blob/650e14ef109fb0d39bd68ba8d7af61fe459265b8/app/perf_overrides.toml).
+- Profile A: correctness baseline, no optional generator transformations. Cortex-A57 target/tune, -ffp-contract=off and -fno-strict-aliasing subject to toolchain audit; no broad fast-math. Keep explicit PPC fused semantics and ARM FPCR/FPSCR behavior.
+- Profile B: independently test cr_as_local, xer_as_local, ctr_as_local, non_volatile_as_local, then non_argument_as_local. Inspect control-flow-aware read-before-write, stack probes, split functions and callbacks. ME measured useful improvement; no TT numbers yet.
+- Profile C: test direct unhooked calls, preserving all weak/hookable symbols (including native edits). Test LR-store elimination only after auditing all LR consumers and PIC/indirect paths. Evaluate fctiwz_inline with NaN, out-of-range and signed edge cases; D-form address splitting must preserve 32-bit wrap.
+- Profile D: selectively test guest memory non-volatile access, explicit synchronization for polling/MMIO/shared state, atomics/reservation/MSR behavior, dcbt prefetch, native NEON and endian optimizations. Never remove volatile/locks globally without proof. A57 ARMv8.0: no assumption of ARMv8.1 LSE atomics or newer extensions.
+- Experimental: args_in_registers is off in ME's profile; it did not show clear extra console speed after prior changes. LTO/PGO/function layout likewise low priority based on ME's measurements. Benchmark independently if TT profiling supports it.
+- Do NOT copy ME-specific share_registers function addresses, LR keep list, hooks, engine renderer assumptions or native game addresses.
+- ME source reports main-thread time roughly 32.4 to 29.1 ms with codegen diet; register-local and nonvolatile-memory experiments had benefits, but these are ME results only, not TT predictions.
+
+### Measurement gates
+1. Reproduce desktop reference, generate and verify all 27 patch rules, retain generated-code fingerprints locally.
+2. Build minimal NX runtime smoke test; validate guest mappings, allocator, threads, timer, storage, input, audio and static Vulkan.
+3. Compile game with conservative profile and capture first entry point, first frame, menus and match.
+4. Fixed exhibition fixture, replay/controlled input, same clocks, resolution and cache state, repeat A/B runs. Record guest simulation rate, CPU main/render/audio timings, GPU completion, p50/p95/p99 frame times, resident allocations and crashes; distinguish submitted frames from completed unique frames. 16.667 ms frame budget at 60 Hz. Check score, physics, menu behavior, save/load and long rallies.
+5. If necessary trace RAGE/Xenos command streams and investigate shader pretranslation, render-pass reduction and a narrower native renderer. Do not import UE3 hooks.
+6. Build locally from game data; distribute game-free source/tools subject to licenses.
+
+### Attribution and license boundaries
+- Preserve MIT copyright notices for davidptrssvea and Akhil Moola (ThisIsAkill).
+- Credit NebadasSwifty for Mass Effect NX's runtime improvements, documentation and optimization evidence; StevensND / NFSMW-NX for original Horizon adaptation and tooling; Tom Clay and Xenia contributors for ReXGlue.
+- [Mass Effect NX third-party notices](https://github.com/nebadasSwifty/masseffect-nx/blob/650e14ef109fb0d39bd68ba8d7af61fe459265b8/THIRD_PARTY_NOTICES.md): SDK BSD-3-Clause, Mesa and shader components under their own permissive licenses, app/tools/tests/installer/docs GPL-3.0. Review individual files before import. Keep separately licensed tools separate where appropriate; no assumption that credit alone meets obligations. Review LGPL FFmpeg/libmspack relinking and source obligations if distributing binaries. Preserve Mesa, XenosRecomp, SIMDe, libnx and other notices.
+- No code copied from Mass Effect NX in this audit. The documentation is an original audit, not a relicensing decision.
+
+### Outstanding / blockers
+No retail XEX/generated code, devkitA64/Mesa build environment or physical Switch test was supplied to this audit. Individual SDK patch inventory and three-way merge, target compile/link, shader compatibility, and game-specific register/hook analysis still pending. File-level review rather than exhaustive checkout or test run. Runtime selection and proposed performance profiles are provisional engineering decisions.
