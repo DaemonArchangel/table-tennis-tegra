@@ -90,3 +90,13 @@ Credit: davidptrssvea and Akhil Moola (ThisIsAkill) for the game and Linux patch
 - Context mismatch: remaining 17; none reverse-only or ambiguous. Some changes are already superseded (0001, 0021), some depend on earlier patches, and others conflict with Horizon code. Forward applicability does not establish semantic or platform compatibility.
 - Priority 0005, 0006, 0028 independently forward-applicable AND successfully applied in sequence in a disposable checkout; git diff --check passed, 2 files changed, 22 insertions, 8 deletions. No modified SDK committed or distributed.
 - G1 real patch checks passed; generated-code ABI and offline host API validation remain open. G2 uses pristine pinned runtime first. No C++ build, NRO, or device run in this workflow. Local Mesa driver build is next; do not modify candidate checkout with priority patches before pristine smoke test.
+
+## 2026-11-29 — initial generated-code ABI header comparison
+
+While G2 CI run 46316112016 is building, compared desktop upstream f5337cdc947ff6d4c4196737e2c807a48f2a1fc2 against Mass Effect NX 650e14ef109fb0d39bd68ba8d7af61fe459265b8 (SDK subdirectory), via pinned GitHub file contents.
+
+- Identical Git blobs: include/rex/ppc/function.h (611a52f41fe92b76759311e1f6af172ccf61cf2b), include/rex/image_info.h (e511437bc389771abef53a1dbceb21af96b1b353), include/rex/ppc.h (63c5ab59e1a1f1572ad3372fea3eb45d178578ea), include/rex/ppc/intrinsics.h (3c2fe09065d089f949314425bd08e09ab5082d68).
+- include/rex/ppc/context.h differs: desktop 0ede54262059bff41c8c1f5047602fe406d68e03, NX ebd8e96f9377fbec8c5a2a5d83e8aeeeefae13ca. Compared line content; NX adds diet_ops.h and conditional quiet comparison builtins for CR floating comparisons. No removed unique lines found, no evidence of changed PPCContext member declarations in inspected content. This is not a compiled layout proof. Consider REX_NO_FAST_FCMP for a conservative correctness baseline after inspecting its full guard and runtime consistency.
+- include/rex/system/function_dispatcher.h differs: desktop 916f3d6bfa4141cb950f9dbcf5c242ead7684419, NX aeac3f08f0e2bed9524dcbb8d2bc35e1e76d136f. Candidate adds compact indirect dispatch table construction/rebuild declarations; keep optional indirect dispatch off until verified.
+- Header-level findings are encouraging for baseline generated code compatibility but do not establish layout, generated PCH or hook correctness, FP environment, or function dispatcher behavior. Compare effective Linux-patched SDK as well; actual generated code and compile-time sizeof/alignof/offsetof checks still required.
+- User requests testing-only workflow for now: CI handles compilation; no workstation build requested. G2 run in progress at inspection, no NRO artifact yet.
