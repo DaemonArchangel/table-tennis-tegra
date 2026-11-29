@@ -57,56 +57,11 @@ jobs:
           test "$(git -C "$RUNNER_TEMP/mesa-switch-src" rev-parse HEAD)" = "$MESA_PIN"
           archive="$RUNNER_TEMP/mesa-sdk/opt/devkitpro/portlibs/switch/lib/libvulkan.a"
           test -s "$archive"
-          # Validate the actual archive using the same compiler toolchain that built it.
           # Preserve plugin warnings separately; final NRO link is still required.
           docker run --rm -v "$archive:/driver.a:ro" devkitpro-mesa-rust \
             /opt/devkitpro/devkitA64/bin/aarch64-none-elf-nm --defined-only /driver.a \
             > "$RUNNER_TEMP/mesa-symbols.txt" 2> ci-logs/mesa-nm-warnings.txt
-          grep -E ' [BD] nvk_switch_draw
-          cp "$RUNNER_TEMP/mesa-sdk/SOURCE.txt" ci-logs/mesa-source.txt
-          sha256sum "$RUNNER_TEMP/mesa-sdk/opt/devkitpro/portlibs/switch/lib/libvulkan.a" | tee ci-logs/mesa-sha256.txt
-          docker image inspect --format '{{.Id}} {{json .RepoDigests}}' devkitpro-mesa-rust | tee ci-logs/mesa-image.txt
-          docker run --rm devkitpro-mesa-rust rustc --version --verbose | tee ci-logs/mesa-rust.txt
-      - name: Release Mesa build intermediates
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Driver archive is in a separate output tree; no source/intermediate needed for this job.
-          docker rm -f mesa-switch-build 2>/dev/null || true
-          docker image rm devkitpro-mesa-rust || true
-          sudo rm -rf "$RUNNER_TEMP/mesa-switch-src"
-          docker builder prune -af
-          df -h | tee ci-logs/disk-after-mesa.txt
-      - name: Configure and cross-compile smoke NRO
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash scripts/switch/build_smoke_docker.sh "$RUNNER_TEMP/masseffect-nx" "$RUNNER_TEMP/mesa-sdk" \
-            --jobs 4 2>&1 | tee ci-logs/smoke-build.log
-          test -s build/switch-smoke/tt-tegra-smoke.nro
-          test -s build/switch-smoke/tt-tegra-smoke
-          sha256sum build/switch-smoke/tt-tegra-smoke.nro build/switch-smoke/tt-tegra-smoke | tee ci-logs/smoke-sha256.txt
-      - name: Upload diagnostic build (not a game release)
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: tt-tegra-smoke
-          path: |
-            build/switch-smoke/tt-tegra-smoke.nro
-            build/switch-smoke/tt-tegra-smoke
-            ci-logs/mesa-source.txt
-            ci-logs/smoke-sha256.txt
-          if-no-files-found: error
-          retention-days: 7
-      - name: Upload build diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: horizon-smoke-logs
-          path: ci-logs/
-          if-no-files-found: warn
-          retention-days: 14
- "$RUNNER_TEMP/mesa-symbols.txt" | tee ci-logs/mesa-marker.txt
+          grep -E ' [BD] nvk_switch_draw$' "$RUNNER_TEMP/mesa-symbols.txt" | tee ci-logs/mesa-marker.txt
           docker run --rm -v "$archive:/driver.a:ro" devkitpro-mesa-rust \
             /opt/devkitpro/devkitA64/bin/aarch64-none-elf-ar t /driver.a > "$RUNNER_TEMP/mesa-members.txt"
           wc -l "$RUNNER_TEMP/mesa-members.txt" | tee ci-logs/mesa-member-count.txt
