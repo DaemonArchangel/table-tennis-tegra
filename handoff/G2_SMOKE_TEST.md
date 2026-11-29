@@ -84,3 +84,7 @@ Do not deploy if the build script exits nonzero. Keep logs and binaries local un
 ## Next work after first result
 
 Fix compiler/linker issues from actual logs; check API/ABI for generated PPC code. Add separate Vulkan surface/draw/present, HID, audio, guest MMIO, extended mirror, timer/cancellation and controlled diagnostics probes; compare desktop fixture. Complete G1 patch checks before applying 0005/0006/0028. No codegen optimizations enabled. Update DEVNOTES.md and HANDOFF.md with every real build and on-device outcome.
+
+## CI audit update
+
+Run [46315534245](https://github.com/DaemonArchangel/table-tennis-tegra/actions/runs/46315534245) succeeded, including sequential application of the three priority patches. The manual audit steps above can now be skipped for the exact unchanged revisions, or repeated locally. Keep the candidate pristine for G2. Kubuntu workstation is available with a separate 480 GB development SSD; actual filesystem mount path and host Docker verification still need local confirmation. Next build the pinned Mesa SDK and configure the probe using the documented wrappers. The default build directory is inside the Tegra repository; Docker's own image store may be on the OS drive, so check its free space independently.
