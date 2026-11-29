@@ -1,6 +1,6 @@
 # Table Tennis Tegra — maintainer and agent handoff
 
-**Start here.** This document is the durable entry point for a new maintainer, contributor, AI-assisted development session, or downstream fork. Chat history is not required. Last substantive update: 2026-11-29 (G1 patch inventory). This is a development project, not a playable Switch release.
+**Start here.** This document is the durable entry point for a new maintainer, contributor, AI-assisted development session, or downstream fork. Chat history is not required. Last substantive update: 2026-11-29 (G2 smoke source and build wrappers). This is a development project, not a playable Switch release.
 
 ## 1. Read this before changing anything
 
@@ -30,11 +30,11 @@ Game edition: unmodified USA/Europe Xbox 360 retail disc; Title ID 545407DF. Loc
 
 ## 3. Current status (as of this handoff)
 
-**Source-only preliminary research.** The fork contains the Linux port and Tegra documentation. No Horizon SDK code is integrated, no Switch build script or working cross target exists, no retail code has been generated in this audit, no NRO exists, no Switch run or measured Table Tennis CPU/GPU performance exists. The user has expressed interest in discussing additional CPU optimizations later; no specific new technique has yet been supplied.
+**Source-only preliminary research.** The fork contains the Linux port and Tegra documentation. No Horizon SDK code is vendored or patched; a separate game-free Horizon smoke target and build wrappers now exist, but the target is uncompiled. No retail code has been generated, no real NRO exists, no Switch run or measured Table Tennis CPU/GPU performance exists. The user has expressed interest in discussing additional CPU optimizations later; no specific new technique has yet been supplied.
 
 Completed: fork acquisition, inspection of key source and build files, initial dependency/optimization research, Phase 1 notes, upstream attribution, archival README.
 In progress: SDK compatibility. All 30 SDK patches enumerated and classified in [SDK_COMPATIBILITY.md](SDK_COMPATIBILITY.md); priority 0005, 0006, 0028 have exact candidate source hunk matches. Candidate already contains 0001 and a replacement for 0021. Next run the [read-only audit helper](../scripts/switch/check_sdk_patches.py) on a clean pinned full checkout, validate the offline host API and generated-code ABI, then build a minimal runtime smoke test.
-Not started: game-specific NX compile/link, first boot, rendering, offline match, optimization experiments, packaging.
+G2 source drafted in scripts/switch/smoke/ and build_smoke.py/build_smoke_docker.sh; see [G2_SMOKE_TEST.md](G2_SMOKE_TEST.md). Wrapper syntax and mocked orchestration checks passed; no C++ compile or real NRO. Not started: game-specific NX compile/link, first boot, rendering, offline match, optimization experiments, game packaging.
 Current blockers: no local retail XEX/generated source or tested devkitA64/Mesa environment was available; direct Git clone is blocked by DNS in this session; GitHub directory API enumeration succeeded and all 30 patches were reviewed at source level. Full checkout and real Git application checks remain necessary. No exact compiler, Mesa build or hardware firmware version has been selected or measured.
 
 ## 4. Repository navigation
@@ -120,7 +120,7 @@ Horizon constraints from upstream hardware measurements: three application CPU c
 |---|---|---|
 | G0 baseline | Exact commits, source inventory, desktop reproducibility | Partial |
 | G1 SDK compatibility | Full patch table, API/ABI comparison, license review, pinned dependencies | Source matrix complete; real patch checks and ABI pending |
-| G2 runtime smoke | No-game NRO + ELF, SD logging, alloc/mapping/thread/timer/input/audio/Vulkan probes | Not started |
+| G2 runtime smoke | No-game NRO + ELF, SD logging, alloc/mapping/thread/timer/input/audio/Vulkan probes | Preliminary source and build wrappers drafted; real build/hardware and extended probes pending |
 | G3 game compile | Verified XEX generation and all 27 patches; successful cross link | Not started |
 | G4 boot | Real hardware first entry, first rendered frame, crash logs | Not started |
 | G5 gameplay | Main menu, exhibition match, ball physics, controls, audio, saves | Not started |
@@ -155,3 +155,7 @@ For an independent downstream fork, substitute the fork's URL, preserve upstream
 ## 10. Maintenance convention
 
 After each milestone update the status, latest verified commits, dependency pins, outstanding blockers and next action here; append detailed observations to DEVNOTES.md. Keep historical source files and original notices. Mark untested choices explicitly. Do not replace old observations with unsupported claims. If work moves to another branch, record that branch and exact commit and link it from the handoff on main when appropriate.
+
+### Current continuation pointer
+
+[G2_SMOKE_TEST.md](G2_SMOKE_TEST.md) documents the game-free probe, candidate/Mesa dependency pins, locally verified wrapper tests, build commands and hardware log criteria. Run the G1 real patch audit on a clean external checkout before populating third-party dependencies. The G2 probe uses the unmodified candidate independently; no optional clock profiles or generator optimizations are requested. The immediate blocker is an available Docker/devkitPro/NVK build environment, followed by a real console test. Do not describe the source as a functioning NRO until compilation and device evidence exists.
