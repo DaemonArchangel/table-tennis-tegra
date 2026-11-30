@@ -59,7 +59,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/mesa-sdk
-          key: mesa-nvk-v2-aarch64-rust-${{ runner.os }}-${{ env.NX_PIN }}-${{ env.MESA_PIN }}-${{ steps.base.outputs.digest }}-O2
+          key: mesa-nvk-v3-split-rust-${{ runner.os }}-${{ env.NX_PIN }}-${{ env.MESA_PIN }}-${{ steps.base.outputs.digest }}-O2
       - name: Restore old archive for architecture diagnosis only
         if: steps.mesa-cache.outputs.cache-hit != 'true'
         id: old-cache
@@ -93,7 +93,29 @@ jobs:
           RUN rustup target add aarch64-unknown-linux-gnu
           ENV MESA_SWITCH_RUST_TARGET=aarch64-unknown-linux-gnu
           DOCKERFILE
-          git -C "$RUNNER_TEMP/mesa-switch-src" diff -- Docker.rust | tee ci-logs/mesa-rust-target.patch
+          # Meson cross file explicitly names /usr/local/libexec/rustc and
+          # bindgen. Do not shadow native rustc with the cross wrapper in PATH.
+          source="$RUNNER_TEMP/mesa-switch-src"
+          grep -F "rust = '/usr/local/libexec/rustc'" "$source/switch_cross_file.txt"
+          grep -F "bindgen = '/usr/local/libexec/bindgen'" "$source/switch_cross_file.txt"
+          python3 - "$source" <<'PY'
+          import sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          path = root / "build-switch.sh"
+          script = path.read_text()
+          old = 'export PATH="/usr/local/libexec:/project/builddir-native/'
+          new = 'export PATH="/project/builddir-native/'
+          assert script.count(old) == 2, "Unexpected cross-build PATH"
+          script = script.replace(old, new)
+          old = '--cross-file switch_cross_file.txt '
+          assert script.count(old) == 1, "Unexpected Meson cross-file argument"
+          script = script.replace(old, '--native-file /project/tt-native-rust.ini ' + old)
+          (root / "tt-native-rust.ini").write_text("[binaries]\nrust = '/root/.cargo/bin/rustc'\n")
+          path.write_text(script)
+          PY
+          bash -n "$source/build-switch.sh"
+          git -C "$source" diff -- Docker.rust build-switch.sh | tee ci-logs/mesa-rust-target.patch
           # Upstream builds as root inside Docker, including the merged archive.
           # Run its host packaging at the same privilege, then return ownership
           # of only these disposable build trees to the runner.
