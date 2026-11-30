@@ -59,12 +59,41 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/mesa-sdk
+          key: mesa-nvk-v2-aarch64-rust-${{ runner.os }}-${{ env.NX_PIN }}-${{ env.MESA_PIN }}-${{ steps.base.outputs.digest }}-O2
+      - name: Restore old archive for architecture diagnosis only
+        if: steps.mesa-cache.outputs.cache-hit != 'true'
+        id: old-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/mesa-sdk
           key: mesa-nvk-v1-${{ runner.os }}-${{ env.NX_PIN }}-${{ env.MESA_PIN }}-${{ steps.base.outputs.digest }}-O2
+      - name: Inspect and discard old incompatible archive
+        if: steps.old-cache.outputs.cache-hit == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/mesa-sdk/opt/devkitpro/portlibs/switch/lib/libvulkan.a"
+          LC_ALL=C readelf -h "$archive" > "$RUNNER_TEMP/old-elf.txt" 2> ci-logs/old-elf-errors.txt || true
+          grep 'Machine:' "$RUNNER_TEMP/old-elf.txt" | sort | uniq -c | tee ci-logs/old-elf-machines.txt
+          rm -rf "$RUNNER_TEMP/mesa-sdk"
       - name: Build pinned patched Mesa NVK
         if: steps.mesa-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
+          # Apply the pinned upstream patch first, then explicitly configure
+          # the Rust cross target used by upstream build-unified.sh.
+          SRC="$RUNNER_TEMP/mesa-switch-src" OUT="$RUNNER_TEMP/mesa-sdk" APPLY_ONLY=1 \
+            bash "$RUNNER_TEMP/masseffect-nx/mesa/build_mesa_docker.sh" 2>&1 | tee ci-logs/mesa-prepare.log
+          test "$(git -C "$RUNNER_TEMP/mesa-switch-src" rev-parse HEAD)" = "$MESA_PIN"
+          dockerfile="$RUNNER_TEMP/mesa-switch-src/Docker.rust"
+          grep -F 'ENV PATH="/root/.cargo/bin:' "$dockerfile"
+          cat >> "$dockerfile" <<'DOCKERFILE'
+
+          RUN rustup target add aarch64-unknown-linux-gnu
+          ENV MESA_SWITCH_RUST_TARGET=aarch64-unknown-linux-gnu
+          DOCKERFILE
+          git -C "$RUNNER_TEMP/mesa-switch-src" diff -- Docker.rust | tee ci-logs/mesa-rust-target.patch
           # Upstream builds as root inside Docker, including the merged archive.
           # Run its host packaging at the same privilege, then return ownership
           # of only these disposable build trees to the runner.
@@ -74,6 +103,13 @@ jobs:
           test "$(git -C "$RUNNER_TEMP/mesa-switch-src" rev-parse HEAD)" = "$MESA_PIN"
           archive="$RUNNER_TEMP/mesa-sdk/opt/devkitpro/portlibs/switch/lib/libvulkan.a"
           test -s "$archive"
+          LC_ALL=C readelf -h "$archive" > "$RUNNER_TEMP/mesa-elf.txt" 2> ci-logs/mesa-elf-errors.txt
+          grep 'Machine:' "$RUNNER_TEMP/mesa-elf.txt" | sort | uniq -c | tee ci-logs/mesa-elf-machines.txt
+          grep -q 'Machine:.*AArch64' "$RUNNER_TEMP/mesa-elf.txt"
+          if grep 'Machine:' "$RUNNER_TEMP/mesa-elf.txt" | grep -v 'AArch64'; then
+            echo "Non-AArch64 ELF member in driver archive" >&2
+            exit 1
+          fi
           # Preserve plugin warnings separately; final NRO link is still required.
           docker run --rm -v "$archive:/driver.a:ro" devkitpro-mesa-rust \
             /opt/devkitpro/devkitA64/bin/aarch64-none-elf-nm --defined-only /driver.a \
@@ -86,7 +122,7 @@ jobs:
           sha256sum "$RUNNER_TEMP/mesa-sdk/opt/devkitpro/portlibs/switch/lib/libvulkan.a" | tee ci-logs/mesa-sha256.txt
           docker image inspect --format '{{.Id}} {{json .RepoDigests}}' devkitpro-mesa-rust | tee ci-logs/mesa-image.txt
           docker run --rm devkitpro-mesa-rust rustc --version --verbose | tee ci-logs/mesa-rust.txt
-          cp ci-logs/mesa-source.txt ci-logs/mesa-image.txt ci-logs/mesa-rust.txt ci-logs/mesa-marker.txt ci-logs/mesa-nm-warnings.txt ci-logs/mesa-member-count.txt "$RUNNER_TEMP/mesa-sdk/"
+          cp ci-logs/mesa-elf-machines.txt ci-logs/mesa-source.txt ci-logs/mesa-image.txt ci-logs/mesa-rust.txt ci-logs/mesa-marker.txt ci-logs/mesa-nm-warnings.txt ci-logs/mesa-member-count.txt "$RUNNER_TEMP/mesa-sdk/"
           (cd "$RUNNER_TEMP/mesa-sdk" && sha256sum opt/devkitpro/portlibs/switch/lib/libvulkan.a > SHA256SUMS)
       - name: Verify Mesa SDK checksum and provenance
         shell: bash
@@ -97,6 +133,9 @@ jobs:
           grep -F "$MESA_PIN" SOURCE.txt
           grep -F 'mesa-switch-masseffect.patch' SOURCE.txt
           cp mesa-*.txt "$GITHUB_WORKSPACE/ci-logs/"
+          LC_ALL=C readelf -h opt/devkitpro/portlibs/switch/lib/libvulkan.a > "$RUNNER_TEMP/restored-elf.txt"
+          grep -q "Machine:.*AArch64" "$RUNNER_TEMP/restored-elf.txt"
+          if grep "Machine:" "$RUNNER_TEMP/restored-elf.txt" | grep -v AArch64; then exit 1; fi
       - name: Cache validated Mesa SDK before smoke compilation
         if: steps.mesa-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
