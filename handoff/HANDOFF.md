@@ -203,3 +203,15 @@ User confirmed all seven visual checks on Switch OLED: black background, correct
 ## Test 004A — Synthetic PPC runtime ABI
 
 Independent tt-tegra-ppc v0.4.0 uses exact pinned SDK dispatch signature and ThreadState, real guest function table and 9-argument Execute, big-endian stack byte verification, context alignment, TLS/LR/SP restoration, 64-bit result, CR/XER and floating compare including NaN, SIMDe wrapping vector add. No graphics initialization; same static link topology, unchanged pins/cache and prior probes. Hand-authored fixture only; actual codegen is 004B. See handoff/G2_PPC_ABI_TEST.md. No build or hardware result yet. No rename.
+
+
+## 2026-12-01 — Test 004A physical hardware PASS
+
+tt-ppc.log version 0.4.0 reached all 13 PASS markers, including function-table-and-lookup, context alignment (sizeof PPCContext=2688, alignof=64), dispatch of nine arguments, exact return 1122334455667788, big-endian stack argument, TLS/SP/LR restoration, carry/CR, ordered/unordered floating compares, SIMD lane add, table release and shutdown. User reports rex_stderr empty; consistent with the probe not creating a graphics provider, no diagnosis of logging system required. No measured clocks or firmware supplied. 004A is hand-authored ABI only; does not demonstrate actual generator or retail PPC instruction behavior.
+
+
+
+## 004B — first actual code generation gate
+
+Pinned SDK provides rexglue recompile-tests --bin-dir --asm-dir --output (sdk/src/rexglue/commands/test_recompiler.cpp). It accepts original big-endian PPC binaries at guest 0x82010000 and nm-style relative map offsets (sdk/src/system/map_parser.cpp adds base_address). The generated ppc_config.h, ppc_test_decls.h, ppc_test_functions.cpp and ppc_test_cases.cpp are not hand-edited. New independent host workflow builds pinned generator on Linux, creates a small original PPC fixture and validates actual generated function names/output. This is a separate gate before adding generated functions to an NRO; no device test yet. The existing Horizon workflows remain intact. No retail inputs, no project rename. Host build dependencies and generated template compatibility are pending CI validation.
+

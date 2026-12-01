@@ -1,0 +1,65 @@
+name: Horizon synthetic PPC codegen
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/horizon-codegen.yml'
+      - 'scripts/switch/codegen/**'
+permissions:
+  contents: read
+concurrency:
+  group: horizon-codegen-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  host-codegen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      NX_PIN: 650e14ef109fb0d39bd68ba8d7af61fe459265b8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install host compiler and SDK dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ci-codegen
+          sudo apt-get update
+          sudo apt-get install -y clang-19 g++-14 cmake ninja-build pkg-config python3 git libx11-dev libx11-xcb-dev libxcb1-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libwayland-dev wayland-protocols libxkbcommon-dev libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev
+          clang++-19 --version | tee ci-codegen/compiler.txt
+          cmake --version | tee ci-codegen/cmake.txt
+      - name: Fetch pinned generator sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          candidate="$RUNNER_TEMP/masseffect-nx"
+          git init "$candidate"
+          git -C "$candidate" remote add origin https://github.com/nebadasSwifty/masseffect-nx.git
+          git -C "$candidate" fetch --depth=1 origin "$NX_PIN"
+          git -C "$candidate" checkout --detach FETCH_HEAD
+          test "$(git -C "$candidate" rev-parse HEAD)" = "$NX_PIN"
+          python3 "$candidate/tools/fetch_thirdparty.py" 2>&1 | tee ci-codegen/thirdparty.log
+      - name: Build native host ReXGlue generator
+        shell: bash
+        run: |
+          set -euo pipefail
+          candidate="$RUNNER_TEMP/masseffect-nx"
+          CC=clang-19 CXX=clang++-19 JOBS=4 bash "$candidate/tools/build_host.sh" 2>&1 | tee ci-codegen/host-build.log
+          test -x "$candidate/sdk/out/host/rexglue"
+          "$candidate/sdk/out/host/rexglue" recompile-tests --help | tee ci-codegen/generator-help.txt
+      - name: Generate original synthetic PPC functions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/switch/codegen/generate_fixture.py --generator "$RUNNER_TEMP/masseffect-nx/sdk/out/host/rexglue" --output "$GITHUB_WORKSPACE/ci-codegen/fixture" 2>&1 | tee ci-codegen/generation.log
+          grep -Fx 'TT_CODEGEN PASS synthetic-generation' ci-codegen/generation.log
+      - name: Upload synthetic codegen outputs and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tt-tegra-codegen
+          path: ci-codegen/
+          if-no-files-found: warn
+          retention-days: 14

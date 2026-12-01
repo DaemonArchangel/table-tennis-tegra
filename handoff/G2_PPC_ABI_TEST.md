@@ -7,3 +7,9 @@ This is a hand-authored translated-function-shaped fixture, NOT host-generated P
 CI: existing Horizon NVK and smoke NRO workflow; check validated v3 driver cache, all four executable links, _start at zero, packaging and Upload Test 004A PPC ABI probe. If failure send CI URL, not a rerun of stale commit. Tests 001/002/003 source unchanged.
 
 Hardware: download successful tt-tegra-ppc artifact, place NRO at sdmc:/switch/tt-tegra-ppc/tt-tegra-ppc.nro, title override, stock clocks, preferably handheld. Expect brief blank screen and automatic return to hbmenu, no visible triangle or graphics required. Send tt-ppc.log and rex_stderr.log from sdmc:/switch/tt-tegra-ppc/logs/rex/ plus any crash report, note exit or freeze. Expected PASS markers: guest-memory-init, stack-alloc, function-table-and-lookup, context-alignment, register-stack-arguments-and-big-endian, dispatcher-tls-stack-lr-restoration, integer-carry-cr, floating-compare, floating-unordered, simde-lane-add, function-table-release, memory-shutdown, ppc-abi-probe-complete. Expected dispatch return 1122334455667788. No final marker means not passed. No manual clocks or assets. Next milestone 004B: host generator with original synthetic PPC input, compare actual generated code behavior to known reference vectors.
+
+
+## 2026-12-01 — Test 004A physical hardware PASS
+
+tt-ppc.log version 0.4.0 reached all 13 PASS markers, including function-table-and-lookup, context alignment (sizeof PPCContext=2688, alignof=64), dispatch of nine arguments, exact return 1122334455667788, big-endian stack argument, TLS/SP/LR restoration, carry/CR, ordered/unordered floating compares, SIMD lane add, table release and shutdown. User reports rex_stderr empty; consistent with the probe not creating a graphics provider, no diagnosis of logging system required. No measured clocks or firmware supplied. 004A is hand-authored ABI only; does not demonstrate actual generator or retail PPC instruction behavior.
+

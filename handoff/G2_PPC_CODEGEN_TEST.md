@@ -1,0 +1,7 @@
+# Test 004B — actual synthetic PPC code generation
+
+Stage 1: Linux host generator build and original synthetic input generation. Stage 2: cross-compile unedited generated C++ into separate NRO and test register/memory outcomes on Switch. Stage 2 is not yet wired up; first validate host build and inspect output, because the pinned SDK has never been built as a native host tool in this project.
+
+Use built-in recompile-tests command and original fixtures, three leaves: add r3,r3,r4; stw/lwz at r4; addi r3,r3,-5. Relative nm-style symbols: 0,8,20 bytes, actual guest addresses 0x82010000, 0x82010008, 0x82010014. Expected outcomes 0x100000023, big-endian 12 34 56 78 and 0x12345678, 4. Raw instruction words explicitly listed in generate_fixture.py. No proprietary data. Fixture annotations are included for generator's test case output, which is not yet compiled. Structural checks verify all three definitions and declarations, guest load/store macros and absence of unsupported instructions. Generated test case syntax/semantics and PPC behavior not yet validated. Actual host toolchain is clang19, Ubuntu 24.04; dependency selection remains subject to CI. Host generation is independent of cached NVK and does not block previous NROs. 
+
+CI: Horizon synthetic PPC codegen workflow. Watch host dependencies, pinned checkout, native generator build, recompile-tests help, generation marker TT_CODEGEN PASS synthetic-generation, artifact tt-tegra-codegen. If red send run URL. No hardware action until a separate 004B NRO is built. Existing 004A remains accepted.
