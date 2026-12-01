@@ -184,6 +184,9 @@ jobs:
           test -s build/switch-smoke/tt-tegra-smoke.nro
           test -s build/switch-smoke/tt-tegra-smoke
           sha256sum build/switch-smoke/tt-tegra-smoke.nro build/switch-smoke/tt-tegra-smoke | tee ci-logs/smoke-sha256.txt
+          test -s build/switch-smoke/tt-tegra-present.nro
+          test -s build/switch-smoke/tt-tegra-present
+          sha256sum build/switch-smoke/tt-tegra-present.nro build/switch-smoke/tt-tegra-present | tee ci-logs/present-sha256.txt
       - name: Upload diagnostic build (not a game release)
         if: success()
         uses: actions/upload-artifact@v4
@@ -194,6 +197,18 @@ jobs:
             build/switch-smoke/tt-tegra-smoke
             ci-logs/mesa-source.txt
             ci-logs/smoke-sha256.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload Test 002 presentation probe
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tt-tegra-present
+          path: |
+            build/switch-smoke/tt-tegra-present.nro
+            build/switch-smoke/tt-tegra-present
+            ci-logs/mesa-source.txt
+            ci-logs/present-sha256.txt
           if-no-files-found: error
           retention-days: 7
       - name: Upload build diagnostics
