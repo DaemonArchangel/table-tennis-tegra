@@ -84,3 +84,11 @@ if(TT_CODEGEN_DIR)
     rexglue_configure_target(tt-tegra-codegen GPU_PLUGINS xenos)
     rexglue_switch_add_nro(tt-tegra-codegen NAME "Table Tennis Tegra Generated PPC Test" AUTHOR "Table Tennis Tegra contributors" VERSION "0.4.1")
 endif()
+
+# Test 005A: actual SDK PM4 decoder, synchronous and game-independent.
+add_executable(tt-tegra-pm4 pm4.cpp)
+set_target_properties(tt-tegra-pm4 PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+target_compile_features(tt-tegra-pm4 PRIVATE cxx_std_23)
+target_compile_options(tt-tegra-pm4 PRIVATE -g1 -ffp-contract=off -fno-strict-aliasing)
+rexglue_configure_target(tt-tegra-pm4 GPU_PLUGINS xenos)
+rexglue_switch_add_nro(tt-tegra-pm4 NAME "Table Tennis Tegra PM4 Test" AUTHOR "Table Tennis Tegra contributors" VERSION "0.5.0")

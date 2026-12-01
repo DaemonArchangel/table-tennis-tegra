@@ -219,6 +219,9 @@ jobs:
           test -s build/switch-smoke/tt-tegra-ppc.nro
           test -s build/switch-smoke/tt-tegra-ppc
           sha256sum build/switch-smoke/tt-tegra-ppc.nro build/switch-smoke/tt-tegra-ppc | tee ci-logs/ppc-sha256.txt
+          test -s build/switch-smoke/tt-tegra-pm4.nro
+          test -s build/switch-smoke/tt-tegra-pm4
+          sha256sum build/switch-smoke/tt-tegra-pm4.nro build/switch-smoke/tt-tegra-pm4 | tee ci-logs/pm4-sha256.txt
       - name: Upload diagnostic build (not a game release)
         if: success()
         uses: actions/upload-artifact@v4
@@ -266,6 +269,17 @@ jobs:
             build/switch-smoke/tt-tegra-ppc
             ci-logs/mesa-source.txt
             ci-logs/ppc-sha256.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload Test 005A PM4 decoder probe
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tt-tegra-pm4
+          path: |
+            build/switch-smoke/tt-tegra-pm4.nro
+            build/switch-smoke/tt-tegra-pm4
+            ci-logs/pm4-sha256.txt
           if-no-files-found: error
           retention-days: 7
       - name: Verify Test 004B NRO
