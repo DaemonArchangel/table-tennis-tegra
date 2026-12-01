@@ -178,3 +178,8 @@ Fix dfc37aa: keep the cross compiler and bindgen absolute paths in switch_cross_
 ## 2026-12-01 — Test 001 physical hardware PASS
 
 User supplied tt-smoke.log and rex_stderr.log from Switch OLED. Smoke version 0.1.0 reached `TT_SMOKE PASS smoke-complete`. All seven PASS markers: thread-clock, virtual-alloc-readback-free, physical-alias-readback-free, nvk-provider-presenter-init, graphics-shutdown, memory-shutdown, smoke-complete. stderr: SaltyNX raised process session cap 1 / 5; NVK non-conformance warning. No surface, draw, audio, HID or guest GPU test performed, explicitly stated by probe. Firmware, clock settings and launch mode not independently confirmed by logs. G2 initial runtime smoke passed; next isolate surface/swapchain and visible rendering/presentation. Retain existing integration rather than restart. Proposed Table-Tegris name not yet applied. No game execution or performance claim.
+
+
+## 2026-12-01 — Test 002 implementation
+
+See handoff/G2_PRESENT_TEST.md. Independent tt-tegra-present NRO uses the pinned SDK native window and Vulkan UI draw callback to clear RGB/GBR/BRG bands and observe completed submissions for each phase. Test 001 unchanged, both compiled by existing cached NVK workflow. Build fix d18c54d triggers on probe/script changes; run 46701076786 unverified. Earlier workflow snapshot 7aac754 may fail due to protected Window::HasSurface call removed in bdc85c7. Hardware visual confirmation still required, no shader or guest execution claims. Repository name unchanged per user.
