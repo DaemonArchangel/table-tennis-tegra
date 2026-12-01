@@ -234,6 +234,9 @@ jobs:
           test -s build/switch-smoke/tt-tegra-guest-draw.nro
           test -s build/switch-smoke/tt-tegra-guest-draw
           sha256sum build/switch-smoke/tt-tegra-guest-draw.nro build/switch-smoke/tt-tegra-guest-draw | tee ci-logs/guest-draw-sha256.txt
+          test -s build/switch-smoke/tt-tegra-guest-swap.nro
+          test -s build/switch-smoke/tt-tegra-guest-swap
+          sha256sum build/switch-smoke/tt-tegra-guest-swap.nro build/switch-smoke/tt-tegra-guest-swap | tee ci-logs/guest-swap-sha256.txt
       - name: Upload diagnostic build (not a game release)
         if: success()
         uses: actions/upload-artifact@v4
@@ -339,6 +342,18 @@ jobs:
             build/switch-smoke/tt-tegra-guest-draw.nro
             build/switch-smoke/tt-tegra-guest-draw
             ci-logs/guest-draw-sha256.txt
+            ci-logs/mesa-source.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload Test 005D guest framebuffer swap probe
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tt-tegra-guest-swap
+          path: |
+            build/switch-smoke/tt-tegra-guest-swap.nro
+            build/switch-smoke/tt-tegra-guest-swap
+            ci-logs/guest-swap-sha256.txt
             ci-logs/mesa-source.txt
           if-no-files-found: error
           retention-days: 7
