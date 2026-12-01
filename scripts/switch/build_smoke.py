@@ -99,15 +99,17 @@ def main():
              f"-DDEVKITPRO={dkp}", f"-DREXSDK_DIR={sdk}",
              f"-DREXGLUE_SWITCH_NVK_SDK={portlibs}"], env)
         if not args.configure_only:
-            run(["cmake", "--build", build, "--target", "tt-tegra-smoke",
+            targets = ("tt-tegra-smoke", "tt-tegra-present")
+            run(["cmake", "--build", build, "--target", *targets,
                  "--parallel", args.jobs], env)
-            nro = require_file(build / "tt-tegra-smoke.nro")
-            elf = require_file(build / "tt-tegra-smoke")
-            elf_symbols = output(str(nm), str(elf))
-            if not re.search(r"^0000000000000000 T _start$", elf_symbols, re.M):
-                raise ValueError("ELF entry _start is not at zero; do not deploy the NRO")
-            print("NRO:", nro, "SHA256:", sha256(nro), flush=True)
-            print("ELF (keep for diagnostics):", elf, flush=True)
+            for target in targets:
+                nro = require_file(build / (target + ".nro"))
+                elf = require_file(build / target)
+                elf_symbols = output(str(nm), str(elf))
+                if not re.search(r"^0000000000000000 T _start$", elf_symbols, re.M):
+                    raise ValueError(f"{target}: ELF entry _start is not at zero; do not deploy")
+                print("NRO:", nro, "SHA256:", sha256(nro), flush=True)
+                print("ELF (keep for diagnostics):", elf, flush=True)
         else:
             print("Configuration only; no NRO built.")
         return 0
