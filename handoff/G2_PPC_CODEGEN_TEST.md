@@ -10,3 +10,8 @@ CI: Horizon synthetic PPC codegen workflow. Watch host dependencies, pinned chec
 ## Test 004B host CI attempt 1 — XTEST dependency
 
 Run 46712421980, job 142875229589, failed during native SDK CMake configuration at SDL3 cmake/macros.cmake:449: missing XTEST development package. Host installation and pinned dependency retrieval succeeded; no generator compilation or synthetic translation occurred. Failure diagnostics artifact 15525650021. Fix: add libxtst-dev to the host-only apt dependency list in horizon-codegen.yml; preserve SDL3 configuration and all target pins. No Switch source, graphics, runtime, or prior NRO changes. Retry triggered by workflow update; success pending.
+
+
+## Test 004B host CI attempt 2 — x86-64 SIMD target flags
+
+Run 46717284978, job 142892752476: XTEST now found and CMake configured successfully with Clang 19.1.1. Ninja failed at 529/779 compiling sdk/src/core/memory.cpp; six _mm_shuffle_epi8 always_inline errors because default x86-64 target lacks SSSE3. Artifact 15526141209. Pinned SDK CMakePresets.json includes -march=x86-64-v2 for desktop builds (also v3 variant), while tools/build_host.sh bypasses presets. Fix: explicitly set host-only CFLAGS/CXXFLAGS=-march=x86-64-v2, log/check runner CPU features SSSE3/SSE4.1/SSE4.2 before native generator build. Choose v2 rather than AVX2/v3 to match baseline preset. No source patch, no changes to ARM64 target flags or previous probes. Generator not yet linked, fixture not yet translated. Retry pending.

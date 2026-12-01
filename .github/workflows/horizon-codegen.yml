@@ -46,7 +46,15 @@ jobs:
         run: |
           set -euo pipefail
           candidate="$RUNNER_TEMP/masseffect-nx"
-          CC=clang-19 CXX=clang++-19 JOBS=4 bash "$candidate/tools/build_host.sh" 2>&1 | tee ci-codegen/host-build.log
+          # Match the SDK's x86-64-v2 desktop preset, not the generic compiler default.
+          # These flags apply only to the Linux generator, never devkitA64.
+          test "$(uname -m)" = x86_64
+          grep -m1 '^flags' /proc/cpuinfo | tee ci-codegen/host-cpu-flags.txt
+          grep -qw ssse3 ci-codegen/host-cpu-flags.txt
+          grep -qw sse4_1 ci-codegen/host-cpu-flags.txt
+          grep -qw sse4_2 ci-codegen/host-cpu-flags.txt
+          CFLAGS="-march=x86-64-v2" CXXFLAGS="-march=x86-64-v2" \
+            CC=clang-19 CXX=clang++-19 JOBS=4 bash "$candidate/tools/build_host.sh" 2>&1 | tee ci-codegen/host-build.log
           test -x "$candidate/sdk/out/host/rexglue"
           "$candidate/sdk/out/host/rexglue" recompile-tests --help | tee ci-codegen/generator-help.txt
       - name: Generate original synthetic PPC functions
