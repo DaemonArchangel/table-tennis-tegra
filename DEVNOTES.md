@@ -192,3 +192,13 @@ User supplied tt-codegen.log v0.4.1. All 13 PASS markers, all five actual/expect
 ## Test 005A — synchronous Xenos PM4 decoder
 
 Implement independent tt-tegra-pm4 v0.5.0 against actual pinned CommandProcessor::ExecutePacket(RingBuffer*) and RegisterFile, physical guest heap alias. Subclasses provide only test wiring; unsupported backend virtual methods abort, no success stubs. Do not call Initialize/Shutdown or SetupGuestGpu: those create kernel-backed worker/vsync threads and register MMIO; separate 005B gate. Valid bounded ring streams: Type0 consecutive writes across wrap, repeated register bit 15 explicitly encoded (pinned MakePacketType0 ignores one_reg), Type1 pair and Type2 NOP, scratch mask/writeback, Type3 MEM_WRITE and REG_TO_MEM with 8-in-32 endian and canaries. No backend GPU work, no guest shader translation. Uses unchanged candidate and static Xenos linkage. Build/package in horizon-smoke workflow, previous probes unchanged. See handoff/G2_PM4_TEST.md. CI and hardware pending. No project rename.
+
+
+## 2026-12-01 — Test 005A physical hardware PASS
+
+User tt-pm4.log v0.5.0: all 11 PASS markers, no failure, final pm4-probe-complete. Memory init/physical alias, Type0 sequential ring wrap/repeated register, Type1/2, scratch masked writeback, Type3 MEM_WRITE/REG_TO_MEM, endianness/canaries, decoder destruction and memory shutdown. No real Vulkan worker, MMIO, draw or shader translation validated by this probe. No additional stderr or clock/firmware data supplied.
+
+
+## Test 005B — kernel-backed Xenos/Vulkan worker
+
+Added separate tt-tegra-guest-gpu v0.5.1. Actual rex::Runtime::Setup, KernelState, dispatcher, presentation-capable xenos/vulkan plugin (no window), real Vulkan CP and vsync threads, MMIOHandler CheckLoad/CheckStore callbacks, physical ring/read-pointer writeback. Two batches with endpoints 28 and 4 of 32 words; second Type3 header at index 31 wraps payload across index 0. Verify output bytes, scratch register and canaries after GraphicsSystem::Shutdown joins workers; Runtime::Shutdown owns final kernel/memory teardown. SDK GraphicsSystem::Shutdown idempotent (clears owned resources), intentionally called before final output inspection. No game assets, clocks or prior probe changes. Polling real guest volatile readback reflects SDK guest-memory semantics, does not prove C++ memory-model race freedom. 20-second per-batch timeout only covers readback polling, not setup, shutdown or a GPU hang. Uses direct callback dispatch not exception-driven MMIO. No guest draws, real XEX, or translated Xenos shader. Build/hardware pending. See handoff/G2_GUEST_GPU_TEST.md.

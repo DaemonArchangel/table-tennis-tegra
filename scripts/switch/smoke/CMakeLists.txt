@@ -92,3 +92,11 @@ target_compile_features(tt-tegra-pm4 PRIVATE cxx_std_23)
 target_compile_options(tt-tegra-pm4 PRIVATE -g1 -ffp-contract=off -fno-strict-aliasing)
 rexglue_configure_target(tt-tegra-pm4 GPU_PLUGINS xenos)
 rexglue_switch_add_nro(tt-tegra-pm4 NAME "Table Tennis Tegra PM4 Test" AUTHOR "Table Tennis Tegra contributors" VERSION "0.5.0")
+
+# Test 005B: real Runtime, Xenos Vulkan worker and MMIO callback.
+add_executable(tt-tegra-guest-gpu guest_gpu.cpp)
+set_target_properties(tt-tegra-guest-gpu PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+target_compile_features(tt-tegra-guest-gpu PRIVATE cxx_std_23)
+target_compile_options(tt-tegra-guest-gpu PRIVATE -g1 -ffp-contract=off -fno-strict-aliasing)
+rexglue_configure_target(tt-tegra-guest-gpu GPU_PLUGINS xenos)
+rexglue_switch_add_nro(tt-tegra-guest-gpu NAME "Table Tennis Tegra Guest GPU Test" AUTHOR "Table Tennis Tegra contributors" VERSION "0.5.1")

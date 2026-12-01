@@ -7,3 +7,8 @@ Checks: big-endian raw ring words, wraparound, Type0 consecutive/repeated regist
 CI: ordinary Horizon NVK and smoke NRO workflow. Watch for cross-compile of pm4.cpp, link tt-tegra-pm4, _start zero validation and Upload Test 005A PM4 decoder probe. Generated PPC workflow may run regression as well; its success not required for separate PM4 artifact if ordinary smoke succeeds. Download tt-tegra-pm4 only from green run. Place sdmc:/switch/tt-tegra-pm4/tt-tegra-pm4.nro, launch full title override at stock clocks. Expect brief blank screen then automatic exit. Send tt-pm4.log, rex_stderr.log if nonempty, crash report if applicable, note exit/freeze. Expected PASS type0-sequential-wrap, type0-repeat-register, type1-and-type2, scratch-writeback, type3-mem-write-and-reg-to-mem, physical-endianness-and-canaries, decoder-destroyed, memory-shutdown, pm4-probe-complete. All markers required. No visual pattern expected.
 
 Status: implementation committed, CI and hardware pending.
+
+
+## 2026-12-01 — Test 005A physical hardware PASS
+
+User tt-pm4.log v0.5.0: all 11 PASS markers, no failure, final pm4-probe-complete. Memory init/physical alias, Type0 sequential ring wrap/repeated register, Type1/2, scratch masked writeback, Type3 MEM_WRITE/REG_TO_MEM, endianness/canaries, decoder destruction and memory shutdown. No real Vulkan worker, MMIO, draw or shader translation validated by this probe. No additional stderr or clock/firmware data supplied.
