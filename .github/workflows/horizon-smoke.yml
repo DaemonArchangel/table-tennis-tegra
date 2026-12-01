@@ -180,7 +180,7 @@ jobs:
           sudo rm -rf "$RUNNER_TEMP/mesa-switch-src"
           docker builder prune -af
           df -h | tee ci-logs/disk-after-mesa.txt
-      - name: Configure and cross-compile runtime and presentation NROs
+      - name: Configure and cross-compile runtime, presentation and shader NROs
         shell: bash
         run: |
           set -euo pipefail
@@ -192,6 +192,9 @@ jobs:
           test -s build/switch-smoke/tt-tegra-present.nro
           test -s build/switch-smoke/tt-tegra-present
           sha256sum build/switch-smoke/tt-tegra-present.nro build/switch-smoke/tt-tegra-present | tee ci-logs/present-sha256.txt
+          test -s build/switch-smoke/tt-tegra-shader.nro
+          test -s build/switch-smoke/tt-tegra-shader
+          sha256sum build/switch-smoke/tt-tegra-shader.nro build/switch-smoke/tt-tegra-shader build/switch-smoke/probe-shaders/*.spv | tee ci-logs/shader-sha256.txt
       - name: Upload diagnostic build (not a game release)
         if: success()
         uses: actions/upload-artifact@v4
@@ -214,6 +217,19 @@ jobs:
             build/switch-smoke/tt-tegra-present
             ci-logs/mesa-source.txt
             ci-logs/present-sha256.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload Test 003 shader probe
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tt-tegra-shader
+          path: |
+            build/switch-smoke/tt-tegra-shader.nro
+            build/switch-smoke/tt-tegra-shader
+            build/switch-smoke/probe-shaders/*.spv
+            ci-logs/mesa-source.txt
+            ci-logs/shader-sha256.txt
           if-no-files-found: error
           retention-days: 7
       - name: Upload build diagnostics
