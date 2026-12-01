@@ -107,4 +107,12 @@ set_target_properties(tt-tegra-ucode PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAK
 target_compile_features(tt-tegra-ucode PRIVATE cxx_std_23)
 target_compile_options(tt-tegra-ucode PRIVATE -g1 -ffp-contract=off -fno-strict-aliasing)
 rexglue_configure_target(tt-tegra-ucode GPU_PLUGINS xenos)
+# This diagnostic directly consumes the translator's internal headers, unlike
+# ordinary plugin users. rexgpu-xenos links these dependencies privately.
+# Reuse the SDK's pinned targets (already in the static link closure).
+target_link_libraries(tt-tegra-ucode PRIVATE glslang::SPIRV glslang)
+if(NOT EXISTS "${REXSDK_DIR}/thirdparty/glslang/SPIRV/SpvBuilder.h")
+    message(FATAL_ERROR "Pinned glslang SPIR-V builder header missing")
+endif()
+target_include_directories(tt-tegra-ucode PRIVATE "${REXSDK_DIR}/thirdparty/glslang")
 rexglue_switch_add_nro(tt-tegra-ucode NAME "Table Tennis Tegra Xenos Shader Test" AUTHOR "Table Tennis Tegra contributors" VERSION "0.5.2")
