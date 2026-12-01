@@ -106,7 +106,7 @@ def main():
              f"-DREXGLUE_SWITCH_NVK_SDK={portlibs}",
              f"-DTT_CODEGEN_DIR={generated or ''}"], env)
         if not args.configure_only:
-            targets = ("tt-tegra-smoke", "tt-tegra-present", "tt-tegra-shader", "tt-tegra-ppc", "tt-tegra-pm4", "tt-tegra-guest-gpu")
+            targets = ("tt-tegra-smoke", "tt-tegra-present", "tt-tegra-shader", "tt-tegra-ppc", "tt-tegra-pm4", "tt-tegra-guest-gpu", "tt-tegra-ucode")
             if generated:
                 targets += ("tt-tegra-codegen",)
             run(["cmake", "--build", build, "--target", *targets,

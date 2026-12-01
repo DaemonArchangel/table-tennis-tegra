@@ -225,6 +225,9 @@ jobs:
           test -s build/switch-smoke/tt-tegra-guest-gpu.nro
           test -s build/switch-smoke/tt-tegra-guest-gpu
           sha256sum build/switch-smoke/tt-tegra-guest-gpu.nro build/switch-smoke/tt-tegra-guest-gpu | tee ci-logs/guest-gpu-sha256.txt
+          test -s build/switch-smoke/tt-tegra-ucode.nro
+          test -s build/switch-smoke/tt-tegra-ucode
+          sha256sum build/switch-smoke/tt-tegra-ucode.nro build/switch-smoke/tt-tegra-ucode | tee ci-logs/ucode-sha256.txt
       - name: Upload diagnostic build (not a game release)
         if: success()
         uses: actions/upload-artifact@v4
@@ -294,6 +297,18 @@ jobs:
             build/switch-smoke/tt-tegra-guest-gpu.nro
             build/switch-smoke/tt-tegra-guest-gpu
             ci-logs/guest-gpu-sha256.txt
+            ci-logs/mesa-source.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload Test 005C1 Xenos shader probe
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tt-tegra-ucode
+          path: |
+            build/switch-smoke/tt-tegra-ucode.nro
+            build/switch-smoke/tt-tegra-ucode
+            ci-logs/ucode-sha256.txt
             ci-logs/mesa-source.txt
           if-no-files-found: error
           retention-days: 7

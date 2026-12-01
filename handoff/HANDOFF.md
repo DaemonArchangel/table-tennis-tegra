@@ -255,3 +255,13 @@ User tt-pm4.log v0.5.0: all 11 PASS markers, no failure, final pm4-probe-complet
 ## Test 005B — kernel-backed Xenos/Vulkan worker
 
 Added separate tt-tegra-guest-gpu v0.5.1. Actual rex::Runtime::Setup, KernelState, dispatcher, presentation-capable xenos/vulkan plugin (no window), real Vulkan CP and vsync threads, MMIOHandler CheckLoad/CheckStore callbacks, physical ring/read-pointer writeback. Two batches with endpoints 28 and 4 of 32 words; second Type3 header at index 31 wraps payload across index 0. Verify output bytes, scratch register and canaries after GraphicsSystem::Shutdown joins workers; Runtime::Shutdown owns final kernel/memory teardown. SDK GraphicsSystem::Shutdown idempotent (clears owned resources), intentionally called before final output inspection. No game assets, clocks or prior probe changes. Polling real guest volatile readback reflects SDK guest-memory semantics, does not prove C++ memory-model race freedom. 20-second per-batch timeout only covers readback polling, not setup, shutdown or a GPU hang. Uses direct callback dispatch not exception-driven MMIO. No guest draws, real XEX, or translated Xenos shader. Build/hardware pending. See handoff/G2_GUEST_GPU_TEST.md.
+
+
+## 2026-12-01 — Test 005B physical hardware PASS
+
+User tt-guest-gpu.log v0.5.1: runtime-status 00000000; all 10 PASS markers including physical ring and alias, MMIO lookup/read, asynchronous submissions with readback 28 then 4, graphics shutdown, output/canaries, ring release, runtime shutdown, final guest-gpu-probe-complete. rex_stderr(3).log: NVK non-conformance warning and SaltyNX 0xF201 remain nonblocking; sm: session succeeds; thread slots 11/96, sessions 1/5, transfer memory 1/32 at sample time. No clock/firmware measurement or exception-driven MMIO; no guest draws. Prior seven probe results remain accepted.
+
+
+## Test 005C1 — original Xenos shader translation
+
+Add separate tt-tegra-ucode v0.5.2: original 6-dword vertex/pixel microcode fixtures (ALLOC, EXEC_END, ALU MAX c0,c0 export position/color0). Verify SDK decode, analyze/disassemble, translate with actual Vulkan device feature profile, check SPIR-V instruction structure and entry point stage, dump binary, create real VulkanShader module, destroy owned resources before provider shutdown. No retail bytes or SDK changes. Split 005C into C1 translator/module creation and C2 real guest draw: module creation alone does not demonstrate NAK pipeline compilation, descriptors, shader execution or rasterization; fixture correctness beyond decode and translator acceptance requires later semantic tests. CI/hardware pending. See handoff/G2_UCODE_TEST.md. No rename.

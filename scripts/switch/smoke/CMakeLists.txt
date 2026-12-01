@@ -100,3 +100,11 @@ target_compile_features(tt-tegra-guest-gpu PRIVATE cxx_std_23)
 target_compile_options(tt-tegra-guest-gpu PRIVATE -g1 -ffp-contract=off -fno-strict-aliasing)
 rexglue_configure_target(tt-tegra-guest-gpu GPU_PLUGINS xenos)
 rexglue_switch_add_nro(tt-tegra-guest-gpu NAME "Table Tennis Tegra Guest GPU Test" AUTHOR "Table Tennis Tegra contributors" VERSION "0.5.1")
+
+# Test 005C1: genuine Xenos microcode analysis and SPIR-V translation.
+add_executable(tt-tegra-ucode ucode.cpp)
+set_target_properties(tt-tegra-ucode PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+target_compile_features(tt-tegra-ucode PRIVATE cxx_std_23)
+target_compile_options(tt-tegra-ucode PRIVATE -g1 -ffp-contract=off -fno-strict-aliasing)
+rexglue_configure_target(tt-tegra-ucode GPU_PLUGINS xenos)
+rexglue_switch_add_nro(tt-tegra-ucode NAME "Table Tennis Tegra Xenos Shader Test" AUTHOR "Table Tennis Tegra contributors" VERSION "0.5.2")
