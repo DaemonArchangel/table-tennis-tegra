@@ -117,6 +117,22 @@ def main():
                 elf_symbols = output(str(nm), str(elf))
                 if not re.search(r"^0000000000000000 T _start$", elf_symbols, re.M):
                     raise ValueError(f"{target}: ELF entry _start is not at zero; do not deploy")
+                if target == "tt-tegra-codegen":
+                    # Require the overridable weak entry and strong original
+                    # implementation to share the same ELF address.
+                    symbols = {}
+                    for line in elf_symbols.splitlines():
+                        fields = line.split()
+                        if len(fields) == 3:
+                            addr, kind, name = fields
+                            symbols[name] = (addr, kind)
+                    for name in ("tt_fixture_82010000", "tt_fixture_82010008",
+                                 "tt_fixture_82010014"):
+                        alias = symbols.get(name)
+                        body = symbols.get("__imp__" + name)
+                        if not alias or not body or alias[1] != "W" or body[1] != "T" or alias[0] != body[0]:
+                            raise ValueError(f"generated weak alias mismatch: {name}: {alias} vs {body}")
+                        print("TT_CODEGEN PASS weak-alias", name, alias[0], flush=True)
                 print("NRO:", nro, "SHA256:", sha256(nro), flush=True)
                 print("ELF (keep for diagnostics):", elf, flush=True)
         else:
