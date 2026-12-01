@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/horizon-smoke.yml'
+      - 'scripts/switch/smoke/**'
+      - 'scripts/switch/build_smoke.py'
+      - 'scripts/switch/build_smoke_docker.sh'
+      - 'scripts/switch/prepare_sdk.py'
+      - 'scripts/switch/check_sdk_patches.py'
 permissions:
   contents: read
 concurrency:
@@ -175,7 +180,7 @@ jobs:
           sudo rm -rf "$RUNNER_TEMP/mesa-switch-src"
           docker builder prune -af
           df -h | tee ci-logs/disk-after-mesa.txt
-      - name: Configure and cross-compile smoke NRO
+      - name: Configure and cross-compile runtime and presentation NROs
         shell: bash
         run: |
           set -euo pipefail
