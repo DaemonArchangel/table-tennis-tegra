@@ -193,3 +193,13 @@ User confirmed all three color patterns displayed and changed correctly. tt-pres
 ## 2026-12-01 — Test 003 native shader pipeline
 
 Implemented independent tt-tegra-shader v0.3.0 (original GLSL, host glslang + spirv-val, embedded SPIR-V, vertex/fragment pipeline, interpolated RGB triangle with three fragment push-constant phases, fence tracking and clean teardown). CI packages all three probes against existing v3 cache. Test 001/002 unchanged. See handoff/G2_SHADER_TEST.md for CI and hardware acceptance procedure and limitations. No test results claimed until successful build and physical visual confirmation. No Xenos shader translation, guest code, performance or game integration yet; no project rename. SDK pipeline API/dispatch and swapchain retirement path inspected at pinned revision.
+
+
+## Test 003 hardware result — PASS
+
+User confirmed all seven visual checks on Switch OLED: black background, correct triangle, smooth interpolation, three permutations, no flicker/corruption, no excessive initial stall, automatic exit. tt-shader.log v0.3.0: vertex/fragment modules, layout and pipeline VkResult=0; pipeline_create_ms=9; 1280x720 format=37; completion indices 1,246,490; 733 recorded callbacks; clean resource shutdown and shader-probe-complete. rex_stderr(2).log: NVK_SWITCH_DRAW and NVK_SWITCH_DYN_UBO_DELTA advertised; SaltyNX 0xF201 persists, nonblocking for these probes. No performance extrapolation, no confirmed texture/readback or Xenos shader translation. Frame count is not presented FPS. User did not provide measured clock frequencies or firmware. Test 003 accepted on physical hardware.
+
+
+## Test 004A — Synthetic PPC runtime ABI
+
+Independent tt-tegra-ppc v0.4.0 uses exact pinned SDK dispatch signature and ThreadState, real guest function table and 9-argument Execute, big-endian stack byte verification, context alignment, TLS/LR/SP restoration, 64-bit result, CR/XER and floating compare including NaN, SIMDe wrapping vector add. No graphics initialization; same static link topology, unchanged pins/cache and prior probes. Hand-authored fixture only; actual codegen is 004B. See handoff/G2_PPC_ABI_TEST.md. No build or hardware result yet. No rename.

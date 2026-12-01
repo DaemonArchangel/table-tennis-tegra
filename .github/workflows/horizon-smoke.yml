@@ -180,7 +180,7 @@ jobs:
           sudo rm -rf "$RUNNER_TEMP/mesa-switch-src"
           docker builder prune -af
           df -h | tee ci-logs/disk-after-mesa.txt
-      - name: Configure and cross-compile runtime, presentation and shader NROs
+      - name: Configure and cross-compile runtime, presentation, shader and PPC ABI NROs
         shell: bash
         run: |
           set -euo pipefail
@@ -195,6 +195,9 @@ jobs:
           test -s build/switch-smoke/tt-tegra-shader.nro
           test -s build/switch-smoke/tt-tegra-shader
           sha256sum build/switch-smoke/tt-tegra-shader.nro build/switch-smoke/tt-tegra-shader build/switch-smoke/probe-shaders/*.spv | tee ci-logs/shader-sha256.txt
+          test -s build/switch-smoke/tt-tegra-ppc.nro
+          test -s build/switch-smoke/tt-tegra-ppc
+          sha256sum build/switch-smoke/tt-tegra-ppc.nro build/switch-smoke/tt-tegra-ppc | tee ci-logs/ppc-sha256.txt
       - name: Upload diagnostic build (not a game release)
         if: success()
         uses: actions/upload-artifact@v4
@@ -230,6 +233,18 @@ jobs:
             build/switch-smoke/probe-shaders/*.spv
             ci-logs/mesa-source.txt
             ci-logs/shader-sha256.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload Test 004A PPC ABI probe
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tt-tegra-ppc
+          path: |
+            build/switch-smoke/tt-tegra-ppc.nro
+            build/switch-smoke/tt-tegra-ppc
+            ci-logs/mesa-source.txt
+            ci-logs/ppc-sha256.txt
           if-no-files-found: error
           retention-days: 7
       - name: Upload build diagnostics

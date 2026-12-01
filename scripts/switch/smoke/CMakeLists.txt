@@ -54,3 +54,11 @@ target_compile_features(tt-tegra-shader PRIVATE cxx_std_23)
 target_compile_options(tt-tegra-shader PRIVATE -g1 -ffp-contract=off -fno-strict-aliasing)
 rexglue_configure_target(tt-tegra-shader GPU_PLUGINS xenos)
 rexglue_switch_add_nro(tt-tegra-shader NAME "Table Tennis Tegra Shader Test" AUTHOR "Table Tennis Tegra contributors" VERSION "0.3.0")
+
+# Test 004A: no graphics initialization; preserve known static SDK linkage.
+add_executable(tt-tegra-ppc ppc.cpp)
+set_target_properties(tt-tegra-ppc PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+target_compile_features(tt-tegra-ppc PRIVATE cxx_std_23)
+target_compile_options(tt-tegra-ppc PRIVATE -g1 -ffp-contract=off -fno-strict-aliasing)
+rexglue_configure_target(tt-tegra-ppc GPU_PLUGINS xenos)
+rexglue_switch_add_nro(tt-tegra-ppc NAME "Table Tennis Tegra PPC ABI Test" AUTHOR "Table Tennis Tegra contributors" VERSION "0.4.0")

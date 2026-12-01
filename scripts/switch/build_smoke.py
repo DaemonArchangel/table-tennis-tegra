@@ -99,7 +99,7 @@ def main():
              f"-DDEVKITPRO={dkp}", f"-DREXSDK_DIR={sdk}",
              f"-DREXGLUE_SWITCH_NVK_SDK={portlibs}"], env)
         if not args.configure_only:
-            targets = ("tt-tegra-smoke", "tt-tegra-present", "tt-tegra-shader")
+            targets = ("tt-tegra-smoke", "tt-tegra-present", "tt-tegra-shader", "tt-tegra-ppc")
             run(["cmake", "--build", build, "--target", *targets,
                  "--parallel", args.jobs], env)
             for target in targets:
