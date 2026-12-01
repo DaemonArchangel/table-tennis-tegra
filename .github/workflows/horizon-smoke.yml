@@ -1,6 +1,11 @@
 name: Horizon NVK and smoke NRO
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      generated_ppc:
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -13,7 +18,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: horizon-smoke-${{ github.ref }}
+  group: horizon-smoke-${{ github.ref }}-${{ inputs.generated_ppc == true }}
   cancel-in-progress: false
 jobs:
   smoke:
@@ -26,11 +31,23 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Download same-run synthetic generated PPC
+        if: inputs.generated_ppc == true
+        uses: actions/download-artifact@v4
+        with:
+          name: tt-tegra-codegen
+          path: ci-codegen
       - name: Prepare disposable hosted runner
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p ci-logs
+          if [ "${{ inputs.generated_ppc == true }}" = true ]; then
+            test "$(cat ci-codegen/sdk-pin.txt)" = "$NX_PIN"
+            test "$(cat ci-codegen/source-commit.txt)" = "$GITHUB_SHA"
+            grep -Fx 'TT_CODEGEN PASS synthetic-generation' ci-codegen/generation.log
+            (cd ci-codegen && sha256sum -c generated-sha256.txt) | tee ci-logs/generated-verification.txt
+          fi
           # Free unused preinstalled SDKs on this disposable GitHub-hosted runner.
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost
           df -h | tee ci-logs/disk-before.txt
@@ -184,8 +201,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          extra=()
+          if [ "${{ inputs.generated_ppc == true }}" = true ]; then
+            extra+=(--codegen-dir "$GITHUB_WORKSPACE/ci-codegen/fixture/generated")
+          fi
           bash scripts/switch/build_smoke_docker.sh "$RUNNER_TEMP/masseffect-nx" "$RUNNER_TEMP/mesa-sdk" \
-            --jobs 4 2>&1 | tee ci-logs/smoke-build.log
+            --jobs 4 "${extra[@]}" 2>&1 | tee ci-logs/smoke-build.log
           test -s build/switch-smoke/tt-tegra-smoke.nro
           test -s build/switch-smoke/tt-tegra-smoke
           sha256sum build/switch-smoke/tt-tegra-smoke.nro build/switch-smoke/tt-tegra-smoke | tee ci-logs/smoke-sha256.txt
@@ -245,6 +266,28 @@ jobs:
             build/switch-smoke/tt-tegra-ppc
             ci-logs/mesa-source.txt
             ci-logs/ppc-sha256.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Verify Test 004B NRO
+        if: inputs.generated_ppc == true
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s build/switch-smoke/tt-tegra-codegen.nro
+          test -s build/switch-smoke/tt-tegra-codegen
+          sha256sum build/switch-smoke/tt-tegra-codegen.nro build/switch-smoke/tt-tegra-codegen | tee ci-logs/codegen-nro-sha256.txt
+      - name: Upload Test 004B generated PPC probe
+        if: success() && inputs.generated_ppc == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: tt-tegra-codegen-nro
+          path: |
+            build/switch-smoke/tt-tegra-codegen.nro
+            build/switch-smoke/tt-tegra-codegen
+            ci-codegen/generated-sha256.txt
+            ci-codegen/sdk-pin.txt
+            ci-codegen/source-commit.txt
+            ci-logs/codegen-nro-sha256.txt
           if-no-files-found: error
           retention-days: 7
       - name: Upload build diagnostics

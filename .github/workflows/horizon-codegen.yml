@@ -6,6 +6,10 @@ on:
     paths:
       - '.github/workflows/horizon-codegen.yml'
       - 'scripts/switch/codegen/**'
+      - 'scripts/switch/smoke/codegen.cpp'
+      - 'scripts/switch/smoke/CMakeLists.txt'
+      - 'scripts/switch/build_smoke.py'
+      - '.github/workflows/horizon-smoke.yml'
 permissions:
   contents: read
 concurrency:
@@ -63,6 +67,10 @@ jobs:
           set -euo pipefail
           python3 scripts/switch/codegen/generate_fixture.py --generator "$RUNNER_TEMP/masseffect-nx/sdk/out/host/rexglue" --output "$GITHUB_WORKSPACE/ci-codegen/fixture" 2>&1 | tee ci-codegen/generation.log
           grep -Fx 'TT_CODEGEN PASS synthetic-generation' ci-codegen/generation.log
+          (cd ci-codegen && sha256sum fixture/generated/ppc_config.h fixture/generated/ppc_test_decls.h fixture/generated/ppc_test_functions.cpp > generated-sha256.txt)
+          printf '%s\n' "$NX_PIN" > ci-codegen/sdk-pin.txt
+          printf '%s\n' "$GITHUB_SHA" > ci-codegen/source-commit.txt
+          cat ci-codegen/fixture/generated/ppc_test_functions.cpp
       - name: Upload synthetic codegen outputs and diagnostics
         if: always()
         uses: actions/upload-artifact@v4
@@ -71,3 +79,9 @@ jobs:
           path: ci-codegen/
           if-no-files-found: warn
           retention-days: 14
+
+  switch-codegen:
+    needs: host-codegen
+    uses: ./.github/workflows/horizon-smoke.yml
+    with:
+      generated_ppc: true

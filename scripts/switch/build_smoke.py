@@ -51,6 +51,7 @@ def main():
     p.add_argument("--devkitpro", type=Path, default=Path(os.environ.get("DEVKITPRO", "/opt/devkitpro")))
     p.add_argument("--build-dir", type=Path, default=ROOT / "build/switch-smoke")
     p.add_argument("--jobs", type=int, default=4)
+    p.add_argument("--codegen-dir", type=Path, help="Original synthetic host-generated PPC directory")
     p.add_argument("--configure-only", action="store_true")
     args = p.parse_args()
     try:
@@ -94,12 +95,20 @@ def main():
         print("Compiler:", output(str(compiler), "--version").splitlines()[0], flush=True)
         print("CMake:", output("cmake", "--version").splitlines()[0], flush=True)
         print("Ninja:", output("ninja", "--version"), flush=True)
+        generated = args.codegen_dir.resolve() if args.codegen_dir else None
+        if generated:
+            for filename in ("ppc_config.h", "ppc_test_decls.h", "ppc_test_functions.cpp"):
+                path = require_file(generated / filename)
+                print("Synthetic generated input:", path.name, sha256(path), flush=True)
         run(["cmake", "-S", ROOT / "scripts/switch/smoke", "-B", build, "-G", "Ninja",
              "-DCMAKE_BUILD_TYPE=Release", f"-DCMAKE_TOOLCHAIN_FILE={toolchain}",
              f"-DDEVKITPRO={dkp}", f"-DREXSDK_DIR={sdk}",
-             f"-DREXGLUE_SWITCH_NVK_SDK={portlibs}"], env)
+             f"-DREXGLUE_SWITCH_NVK_SDK={portlibs}",
+             f"-DTT_CODEGEN_DIR={generated or ''}"], env)
         if not args.configure_only:
             targets = ("tt-tegra-smoke", "tt-tegra-present", "tt-tegra-shader", "tt-tegra-ppc")
+            if generated:
+                targets += ("tt-tegra-codegen",)
             run(["cmake", "--build", build, "--target", *targets,
                  "--parallel", args.jobs], env)
             for target in targets:
