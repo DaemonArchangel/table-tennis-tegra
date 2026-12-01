@@ -116,3 +116,13 @@ if(NOT EXISTS "${REXSDK_DIR}/thirdparty/glslang/SPIRV/SpvBuilder.h")
 endif()
 target_include_directories(tt-tegra-ucode PRIVATE "${REXSDK_DIR}/thirdparty/glslang")
 rexglue_switch_add_nro(tt-tegra-ucode NAME "Table Tennis Tegra Xenos Shader Test" AUTHOR "Table Tennis Tegra contributors" VERSION "0.5.2")
+
+# Test 005C2a: both shader stages translated on-device, actual Vulkan draw.
+add_executable(tt-tegra-translated-draw translated_draw.cpp)
+set_target_properties(tt-tegra-translated-draw PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+target_compile_features(tt-tegra-translated-draw PRIVATE cxx_std_23)
+target_compile_options(tt-tegra-translated-draw PRIVATE -g1 -ffp-contract=off -fno-strict-aliasing)
+rexglue_configure_target(tt-tegra-translated-draw GPU_PLUGINS xenos)
+target_link_libraries(tt-tegra-translated-draw PRIVATE glslang::SPIRV glslang)
+target_include_directories(tt-tegra-translated-draw PRIVATE "${REXSDK_DIR}/thirdparty/glslang")
+rexglue_switch_add_nro(tt-tegra-translated-draw NAME "Table Tennis Tegra Translated Draw" AUTHOR "Table Tennis Tegra contributors" VERSION "0.5.3")

@@ -228,6 +228,9 @@ jobs:
           test -s build/switch-smoke/tt-tegra-ucode.nro
           test -s build/switch-smoke/tt-tegra-ucode
           sha256sum build/switch-smoke/tt-tegra-ucode.nro build/switch-smoke/tt-tegra-ucode | tee ci-logs/ucode-sha256.txt
+          test -s build/switch-smoke/tt-tegra-translated-draw.nro
+          test -s build/switch-smoke/tt-tegra-translated-draw
+          sha256sum build/switch-smoke/tt-tegra-translated-draw.nro build/switch-smoke/tt-tegra-translated-draw | tee ci-logs/translated-draw-sha256.txt
       - name: Upload diagnostic build (not a game release)
         if: success()
         uses: actions/upload-artifact@v4
@@ -309,6 +312,18 @@ jobs:
             build/switch-smoke/tt-tegra-ucode.nro
             build/switch-smoke/tt-tegra-ucode
             ci-logs/ucode-sha256.txt
+            ci-logs/mesa-source.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload Test 005C2a translated shader draw probe
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tt-tegra-translated-draw
+          path: |
+            build/switch-smoke/tt-tegra-translated-draw.nro
+            build/switch-smoke/tt-tegra-translated-draw
+            ci-logs/translated-draw-sha256.txt
             ci-logs/mesa-source.txt
           if-no-files-found: error
           retention-days: 7
