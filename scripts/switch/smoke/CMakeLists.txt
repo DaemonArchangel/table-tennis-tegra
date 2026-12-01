@@ -126,3 +126,11 @@ rexglue_configure_target(tt-tegra-translated-draw GPU_PLUGINS xenos)
 target_link_libraries(tt-tegra-translated-draw PRIVATE glslang::SPIRV glslang)
 target_include_directories(tt-tegra-translated-draw PRIVATE "${REXSDK_DIR}/thirdparty/glslang")
 rexglue_switch_add_nro(tt-tegra-translated-draw NAME "Table Tennis Tegra Translated Draw" AUTHOR "Table Tennis Tegra contributors" VERSION "0.5.3")
+
+# Test 005C2b: real guest PM4 draw and EDRAM resolve.
+add_executable(tt-tegra-guest-draw guest_draw.cpp)
+set_target_properties(tt-tegra-guest-draw PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+target_compile_features(tt-tegra-guest-draw PRIVATE cxx_std_23)
+target_compile_options(tt-tegra-guest-draw PRIVATE -g1 -ffp-contract=off -fno-strict-aliasing)
+rexglue_configure_target(tt-tegra-guest-draw GPU_PLUGINS xenos)
+rexglue_switch_add_nro(tt-tegra-guest-draw NAME "Table Tennis Tegra Guest Draw Test" AUTHOR "Table Tennis Tegra contributors" VERSION "0.5.4")
