@@ -215,3 +215,8 @@ tt-ppc.log version 0.4.0 reached all 13 PASS markers, including function-table-a
 
 Pinned SDK provides rexglue recompile-tests --bin-dir --asm-dir --output (sdk/src/rexglue/commands/test_recompiler.cpp). It accepts original big-endian PPC binaries at guest 0x82010000 and nm-style relative map offsets (sdk/src/system/map_parser.cpp adds base_address). The generated ppc_config.h, ppc_test_decls.h, ppc_test_functions.cpp and ppc_test_cases.cpp are not hand-edited. New independent host workflow builds pinned generator on Linux, creates a small original PPC fixture and validates actual generated function names/output. This is a separate gate before adding generated functions to an NRO; no device test yet. The existing Horizon workflows remain intact. No retail inputs, no project rename. Host build dependencies and generated template compatibility are pending CI validation.
 
+
+
+## Test 004B host CI attempt 1 — XTEST dependency
+
+Run 46712421980, job 142875229589, failed during native SDK CMake configuration at SDL3 cmake/macros.cmake:449: missing XTEST development package. Host installation and pinned dependency retrieval succeeded; no generator compilation or synthetic translation occurred. Failure diagnostics artifact 15525650021. Fix: add libxtst-dev to the host-only apt dependency list in horizon-codegen.yml; preserve SDL3 configuration and all target pins. No Switch source, graphics, runtime, or prior NRO changes. Retry triggered by workflow update; success pending.

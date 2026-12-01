@@ -27,7 +27,7 @@ jobs:
           set -euo pipefail
           mkdir -p ci-codegen
           sudo apt-get update
-          sudo apt-get install -y clang-19 g++-14 cmake ninja-build pkg-config python3 git libx11-dev libx11-xcb-dev libxcb1-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libwayland-dev wayland-protocols libxkbcommon-dev libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev
+          sudo apt-get install -y clang-19 g++-14 cmake ninja-build pkg-config python3 git libx11-dev libx11-xcb-dev libxcb1-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libxtst-dev libwayland-dev wayland-protocols libxkbcommon-dev libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev
           clang++-19 --version | tee ci-codegen/compiler.txt
           cmake --version | tee ci-codegen/cmake.txt
       - name: Fetch pinned generator sources
