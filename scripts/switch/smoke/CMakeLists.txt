@@ -19,3 +19,11 @@ target_compile_features(tt-tegra-smoke PRIVATE cxx_std_23)
 target_compile_options(tt-tegra-smoke PRIVATE -g1 -ffp-contract=off -fno-strict-aliasing)
 rexglue_configure_target(tt-tegra-smoke GPU_PLUGINS xenos)
 rexglue_switch_add_nro(tt-tegra-smoke NAME "Table Tennis Tegra Smoke Test" AUTHOR "Table Tennis Tegra contributors" VERSION "0.1.0")
+
+# Test 002 uses the same validated runtime libraries, without changing Test 001.
+add_executable(tt-tegra-present present.cpp)
+set_target_properties(tt-tegra-present PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+target_compile_features(tt-tegra-present PRIVATE cxx_std_23)
+target_compile_options(tt-tegra-present PRIVATE -g1 -ffp-contract=off -fno-strict-aliasing)
+rexglue_configure_target(tt-tegra-present GPU_PLUGINS xenos)
+rexglue_switch_add_nro(tt-tegra-present NAME "Table Tennis Tegra Presentation Test" AUTHOR "Table Tennis Tegra contributors" VERSION "0.2.0")
