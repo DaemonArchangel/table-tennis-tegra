@@ -56,8 +56,9 @@ class PresentApp final : public rex::ui::WindowedApp, public rex::ui::UIDrawer {
     Report("PASS", "native-window");
     Report("BEGIN", "attach-surface");
     window_->SetPresenter(presenter_);
-    if (!window_->HasSurface()) return Fail("attach-surface");
-    Report("PASS", "attach-surface");
+    // Surface ownership is internal to Window; a real swapchain draw callback
+    // is the positive evidence of attachment and successful image acquisition.
+    Report("INFO", "surface-attachment-requested");
     start_ = Clock::now();
     active_app = this;
     presenter_->AddUIDrawerFromUIThread(this, 0);
@@ -102,7 +103,7 @@ class PresentApp final : public rex::ui::WindowedApp, public rex::ui::UIDrawer {
       rect.layerCount = 1;
       dfn.vkCmdClearAttachments(vk.draw_command_buffer(), 1, &attachment, 1, &rect);
     }
-    ++frames_;
+    if (frames_++ == 0) Report("PASS", "swapchain-draw-callback");
     if (!first_submission_) {
       first_submission_ = vk.submission_index_current();
       ReportPhase("INFO", "recorded-clear", first_submission_);
