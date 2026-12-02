@@ -60,6 +60,8 @@ def audit(folder, rules):
 
 
 def check_kit(kit):
+    # Compare canonical paths on both sides (Windows TEMP may use aliases).
+    kit = kit.resolve(strict=True)
     if (kit / "sdk-pin.txt").read_text().strip() != PIN:
         raise ValueError("Generator kit SDK revision mismatch")
     entries = set()
@@ -69,8 +71,12 @@ def check_kit(kit):
             raise ValueError("Invalid kit checksum entry")
         expected, name = match.groups()
         path = (kit / name).resolve()
-        if not path.is_relative_to(kit) or path in entries or not path.is_file():
-            raise ValueError("Invalid or duplicate kit checksum path")
+        if not path.is_relative_to(kit):
+            raise ValueError(f"Kit checksum path escapes root: {name!r}; resolved={path}; root={kit}")
+        if path in entries:
+            raise ValueError(f"Duplicate kit checksum path: {name!r}; resolved={path}")
+        if not path.is_file():
+            raise ValueError(f"Kit checksum path is not a file: {name!r}; resolved={path}")
         if sha(path) != expected:
             raise ValueError("Kit checksum mismatch: " + name)
         entries.add(path)

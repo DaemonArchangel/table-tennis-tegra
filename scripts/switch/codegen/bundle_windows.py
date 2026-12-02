@@ -40,7 +40,7 @@ def main():
         raise ValueError("Native generator missing: " + str(binary))
     args.output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp)
+        root = Path(tmp).resolve(strict=True)
         kit = root / "tt-host-codegen"
         kit.mkdir()
         shutil.copy2(binary, kit / binary.name)
@@ -77,13 +77,16 @@ def main():
             if path.is_file():
                 lines.append(hashlib.sha256(path.read_bytes()).hexdigest() + "  " + path.relative_to(kit).as_posix())
         (kit / "SHA256SUMS").write_text("\n".join(lines) + "\n", encoding="utf-8")
-        from prepare_game import check_kit
+        from prepare_game import check_kit, open_kit
         check_kit(kit)
         archive = args.output / "tt-host-codegen-windows-x86_64.zip"
         with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
             for path in sorted(kit.rglob("*")):
                 if path.is_file():
                     z.write(path, path.relative_to(root).as_posix())
+        # Validate the actual downloadable ZIP with the same loader users run.
+        with open_kit(archive) as unpacked:
+            check_kit(unpacked)
         print("TT_GAME PASS windows-host-kit", archive)
 
 if __name__ == "__main__":
