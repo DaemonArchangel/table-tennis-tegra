@@ -3,8 +3,9 @@
 """Game-free tests for the private codegen compatibility report."""
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
-from prepare_game import audit, digest
+from prepare_game import audit, digest, open_kit, resolve_xex
 
 
 class AuditTest(unittest.TestCase):
@@ -31,6 +32,42 @@ class AuditTest(unittest.TestCase):
                                                      "different": 1, "duplicate": 1, "missing": 1})
             self.assertNotIn("original()", str(report))
             self.assertNotIn(digest(a), str(report))
+
+
+class LocalInputTest(unittest.TestCase):
+    def test_extracted_game_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            with self.assertRaises(ValueError):
+                resolve_xex(root)
+            xex = root / "default.xex"
+            xex.write_bytes(b"synthetic")
+            self.assertEqual(resolve_xex(root), xex)
+            self.assertEqual(resolve_xex(xex), xex)
+
+    def test_inner_and_outer_kit_archives(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            inner = root / "tt-host-codegen-windows-x86_64.zip"
+            outer = root / "artifact.zip"
+            with zipfile.ZipFile(inner, "w") as archive:
+                archive.writestr("tt-host-codegen/rexglue.exe", b"synthetic")
+            with zipfile.ZipFile(outer, "w") as archive:
+                archive.write(inner, inner.name)
+            for path in (inner, outer):
+                with open_kit(path) as kit:
+                    self.assertEqual((kit / "rexglue.exe").read_bytes(), b"synthetic")
+                self.assertFalse(kit.exists())
+
+    def test_reject_unsafe_archive_paths(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = Path(tmp) / "bad.zip"
+            for name in ("tt-host-codegen/../escape", "tt-host-codegen/a\\b", "outside/file"):
+                with zipfile.ZipFile(archive, "w") as z:
+                    z.writestr(name, "synthetic")
+                with self.assertRaises(ValueError):
+                    with open_kit(archive):
+                        self.fail("Unsafe archive accepted")
 
 
 if __name__ == "__main__":

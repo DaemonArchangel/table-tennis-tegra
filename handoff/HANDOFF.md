@@ -1,6 +1,6 @@
 # Table Tennis Tegra — maintainer and agent handoff
 
-**Start here.** This document is the durable entry point for a new maintainer, contributor, AI-assisted development session, or downstream fork. Chat history is not required. Last substantive update: 2026-11-29 (G2 smoke source and build wrappers). This is a development project, not a playable Switch release.
+**Start here.** This document is the durable entry point for a new maintainer, contributor, AI-assisted development session, or downstream fork. Chat history is not required. Last substantive update: 2026-12-01 (G2 hardware accepted; G3 private Windows codegen preparation). This is a development project, not a playable Switch release.
 
 ## 1. Read this before changing anything
 
@@ -28,7 +28,9 @@ Goal: native Horizon OS homebrew port of Rockstar Games Presents Table Tennis (X
 
 Game edition: unmodified USA/Europe Xbox 360 retail disc; Title ID 545407DF. Local preparation must validate the edition using the existing tools. Keep retail material and generated game code private. No game assets, XEX, ISO, extracted RPFs, generated C++, compiled game NRO, private symbols/logs containing game material or credentials should be committed or publicly distributed. Preserve game-free release policy. A local user-generated NRO is the goal, not a precompiled public game download.
 
-## 3. Current status (as of this handoff)
+## 3. Historical baseline (see chronological updates at end for current status)
+
+**Current gate: G3 / 006A.** All eleven G2 synthetic hardware probes have passed. Guest PPC, Vulkan worker, Xenos shader translation, PM4 draw, EDRAM resolve and presentation passed their bounded fixtures. Real game codegen and private ARM64 link remain unvalidated. See [G3_PRIVATE_CODEGEN.md](G3_PRIVATE_CODEGEN.md) for the current Windows-first instructions.
 
 **Source-only preliminary research.** The fork contains the Linux port and Tegra documentation. No Horizon SDK code is vendored or patched; a separate game-free Horizon smoke target and build wrappers now exist, but the target is uncompiled. No retail code has been generated, no real NRO exists, no Switch run or measured Table Tennis CPU/GPU performance exists. The user has expressed interest in discussing additional CPU optimizations later; no specific new technique has yet been supplied.
 
@@ -317,3 +319,8 @@ Added reusable CI-built x86-64 Ubuntu 24.04 host generator kit; relocates execut
 ## 006A — Windows-native host kit
 
 User confirmed no WSL2 or Ubuntu. Do not require Linux/WSL or Docker Desktop for local production codegen. Add separate Windows 2022 hosted CI using x64 MSVC environment and Clang, x86-64-v2 SDK flags, Vulkan backend (matching Linux host), same pinned SDK, build rexglue.exe. Bundle executable, output-directory DLLs and notices; retest synthetic generation from relocated temp folder with restricted PATH, verify checksums using portable Python instead of sha256sum. prepare_game.py chooses native rexglue.exe on Windows and uses Git-compatible forward slash paths. Retain Linux option. CI and user PC execution not yet verified; Windows VC runtime may be needed. This only resolves local code generation, not final private devkitA64 build, which needs its own native Windows toolchain/packaging plan. No game data in public CI, no stale edits applied.
+
+
+## 006A — simplify private Windows preparation
+
+User already has an extracted disc and asked to skip manual codegen. Static recompilation still requires translation of the exact retail PPC executable; extraction alone cannot replace that step. Extend prepare_game.py to accept --game-root (directory containing default.xex), the direct kit ZIP or the GitHub outer artifact ZIP, using temporary extraction with path/duplicate checks. Existing --xex and unpacked kit modes remain supported. Preserve exact XEX fingerprint, SDK pin/checksum checks, private staging, no forced continuation, 27-rule compatibility audit and no upload. Added game-free tests for directory resolution, both ZIP forms, temporary cleanup and traversal rejection. CI baseline at 66fc090f: SDK check green, Windows host kit and synthetic regression in progress when inspected; no production codegen or game NRO yet. Final native ARM64 build remains separate. No retail inputs in CI, no clock changes. Root README unchanged. New tests/Windows kit not yet validated.

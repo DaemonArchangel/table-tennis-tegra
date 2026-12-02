@@ -3,6 +3,7 @@
 """Private game codegen and native-edit compatibility report. No upload or build."""
 import argparse
 import collections
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -11,6 +12,8 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[3]
 PIN = "650e14ef109fb0d39bd68ba8d7af61fe459265b8"
@@ -82,19 +85,74 @@ def check_kit(kit):
     return executable
 
 
+def resolve_xex(path):
+    """Accept either an executable or the root of an already extracted disc."""
+    path = path.resolve(strict=True)
+    if path.is_dir():
+        path = path / "default.xex"
+    if not path.is_file():
+        raise ValueError("Select the extracted game directory containing default.xex, or default.xex itself")
+    return path
+
+
+@contextmanager
+def open_kit(path):
+    """Use an unpacked kit or a trusted CI Windows ZIP (including the outer artifact)."""
+    path = path.resolve(strict=True)
+    if path.is_dir():
+        yield path
+        return
+    if path.suffix.lower() != ".zip":
+        raise ValueError("Select the extracted kit directory or the Windows kit ZIP")
+    inner_name = "tt-host-codegen-windows-x86_64.zip"
+    with tempfile.TemporaryDirectory(prefix="tt-codegen-kit-") as tmp:
+        root = Path(tmp).resolve()
+        with zipfile.ZipFile(path) as archive:
+            if archive.namelist() == [inner_name]:
+                inner = root / inner_name
+                with archive.open(inner_name) as source, inner.open("xb") as target:
+                    shutil.copyfileobj(source, target)
+                path = inner
+        with zipfile.ZipFile(path) as archive:
+            seen = set()
+            for member in archive.infolist():
+                name = member.filename
+                parts = name.rstrip("/").split("/")
+                if (len(parts) < 2 or parts[0] != "tt-host-codegen"
+                        or any(not part or part in (".", "..") or "\\" in part
+                               or ":" in part or part.endswith((".", " ")) for part in parts)):
+                    raise ValueError("Unexpected kit archive path: " + name)
+                target = root.joinpath(*parts)
+                if not target.resolve().is_relative_to(root) or name.rstrip("/").casefold() in seen:
+                    raise ValueError("Unsafe or duplicate kit archive path")
+                seen.add(name.rstrip("/").casefold())
+                if member.is_dir():
+                    target.mkdir(parents=True, exist_ok=True)
+                else:
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    with archive.open(member) as source, target.open("xb") as dest:
+                        shutil.copyfileobj(source, dest)
+        yield root / "tt-host-codegen"
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--xex", type=Path, required=True, help="Your extracted retail default.xex")
-    p.add_argument("--kit", type=Path, required=True, help="Extracted CI tt-host-codegen directory")
+    game = p.add_mutually_exclusive_group(required=True)
+    game.add_argument("--xex", type=Path, help="Your extracted retail default.xex")
+    game.add_argument("--game-root", type=Path, help="Extracted disc directory containing default.xex")
+    p.add_argument("--kit", type=Path, required=True, help="Extracted CI kit directory or Windows kit/artifact ZIP")
     p.add_argument("--run-name", default="first", help="New directory name under build/switch-private")
     args = p.parse_args()
     if not re.fullmatch(r"[A-Za-z0-9_-]+", args.run_name):
         raise ValueError("run-name must be a single safe name")
-    xex = args.xex.resolve(strict=True)
+    xex = resolve_xex(args.xex or args.game_root)
     if not xex.is_file() or xex.stat().st_size > 16 * 1024 * 1024 or sha(xex) != XEX_SHA256:
         raise ValueError("Unsupported retail XEX; expected the desktop project's USA/Europe revision (545407DF)")
-    kit = args.kit.resolve(strict=True)
-    generator = check_kit(kit)
+    with open_kit(args.kit) as kit:
+        return prepare(args, xex, check_kit(kit))
+
+
+def prepare(args, xex, generator):
     work = ROOT / "build/switch-private" / args.run_name
     if work.resolve() != work or work.exists():
         raise ValueError("Use a new private run directory (no symlinks or overwrites)")
@@ -140,6 +198,6 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+    except (ValueError, OSError, zipfile.BadZipFile, subprocess.CalledProcessError) as exc:
         print("TT_GAME FAIL:", exc, file=sys.stderr)
         sys.exit(1)

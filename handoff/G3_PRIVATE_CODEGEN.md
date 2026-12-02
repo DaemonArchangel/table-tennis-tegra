@@ -25,10 +25,11 @@ TT_GAME PASS production-codegen; nonempty sources and init/PCH/func headers. Aud
 
 ## Windows procedure (preferred for this project owner)
 
-Wait for **Windows native game codegen kit** to succeed. Download artifact tt-host-codegen-windows-x86_64, extract its inner ZIP into .tools so .tools/tt-host-codegen/rexglue.exe exists. From a PowerShell prompt in the repository, with Git and Python 3.11+ available:
+Download the artifact **tt-host-codegen-windows-x86_64** from a successful run of [Windows native game codegen kit](https://github.com/DaemonArchangel/table-tennis-tegra/actions/workflows/windows-codegen.yml). Keep the downloaded ZIP as-is; both the GitHub outer artifact ZIP and the inner kit ZIP are accepted. In PowerShell from the repository root (Git and Python 3.11+ required):
 
     git pull --ff-only
-    Expand-Archive -LiteralPath 'C:\path\to\tt-host-codegen-windows-x86_64.zip' -DestinationPath .tools
-    py -3 scripts/switch/codegen/prepare_game.py --kit .tools/tt-host-codegen --xex 'D:\Games\TableTennis\default.xex' --run-name first
+    py -3 scripts/switch/codegen/prepare_game.py --kit "$HOME\Downloads\tt-host-codegen-windows-x86_64.zip" --game-root "D:\Games\TableTennis" --run-name first
 
-Use a fresh kit folder (do not mix Linux and Windows kits). Python verifies the kit checksums; no Bash, WSL, Docker, compiler or Linux required. Microsoft Visual C++ x64 redistributable may be needed if absent. Send only build/switch-private/first/compatibility.json. Native Windows generator is a new CI target, not yet validated. The final private ARM64 build is separate and still needs a Windows-compatible toolchain path. The Linux procedure above remains optional.
+Replace the example paths with the actual ZIP and extracted game directory containing default.xex. Alternatively use --xex with the executable itself. Already extracted kit directories are still supported. The helper temporarily unpacks the kit, rejects unsafe archive paths, verifies the SDK pin and checksums, verifies the retail executable, runs real codegen and audits the generated output. No manual extraction, Bash, WSL, Docker, compiler or Linux required. Only use trusted CI artifacts; checksums alone are not signatures. Microsoft Visual C++ x64 redistributable may be needed if absent.
+
+Send only build/switch-private/first/compatibility.json. No raw game files, generated code, or raw log. If retrying after a private run directory was created, choose another run name. Do not delete a successful generation: it can be reused for later builds while its generator/manifest/overrides remain compatible. The final private ARM64 build is a separate gate and needs a Windows-compatible toolchain path. Native Windows generator and the simplified ZIP workflow still require CI and real local validation.
