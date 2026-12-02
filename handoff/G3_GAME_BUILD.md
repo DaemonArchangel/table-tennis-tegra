@@ -29,3 +29,10 @@ After a successful ordinary Horizon NVK and smoke NRO run, download tt-nvk-sdk a
     py -3 scripts/switch/build_game.py --mesa-sdk "C:\Projects\tt-nvk-sdk" --devkitpro "C:\devkitPro" --prepare-sdk --configure-only
 
 After successful configure, the same command without --prepare-sdk and --configure-only will compile the private ELF/NRO. No retail material goes to CI. Do not run until the artifact export and host contract succeed; if preflight rejects a version or target library, report the error instead of bypassing it. The report audit is not a full generated-source hash inventory. A successful link is not a boot or gameplay claim.
+
+
+## 006B — green host contract and optional private hosted build
+
+Ordinary smoke run 46802142581 (job 143190985296) green: retail host object compiled, all probe builds passed, NVK export PASS, artifact tt-nvk-sdk ID 15566869518 (27.8 MB), GCC 15.2.0. User provided the generated ZIP directly in chat; inspected intact, 185 files / 93.7 MB uncompressed, 89 C++ units in declarative sources.cmake (all present), 16993 unique definitions, no explicit REX_UNIMPLEMENTED calls. The two mismatches remain deferred, not blindly edited. User authorized sharing with ChatGPT, not automatic transfer to a GitHub repository; no archive or derived source pushed. Chat execution environment has no devkitA64, Docker or working GitHub network access. To avoid a local compiler installation, prepare an opt-in PRIVATE hosted Actions template (not enabled in public repo), requiring user-owned private repository and explicit placement of generated.zip and trusted tt-nvk-sdk.zip. Guard private repository visibility, pin port and SDK, verify inputs and target ABI, compile with two jobs, upload only private NRO. Template and extraction helper are game-free; no actual retail build or private repository created. Private hosted build remains unverified and must be explicitly chosen by user. Keep local build option unchanged.
+
+See [PRIVATE_ACTIONS.md](PRIVATE_ACTIONS.md) for the opt-in private hosted route.

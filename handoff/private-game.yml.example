@@ -1,0 +1,116 @@
+# TEMPLATE ONLY: copy into a separate PRIVATE repository as
+# .github/workflows/private-game.yml. Never enable this in the public repo.
+name: Private Table Tennis ARM64
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Full commit SHA of public table-tennis-tegra source
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: private-table-tennis
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.event.repository.private == true && github.repository != 'DaemonArchangel/table-tennis-tegra'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      NX_PIN: 650e14ef109fb0d39bd68ba8d7af61fe459265b8
+      MESA_PIN: d4a00ea0ab3f59afb967cc5d779e4263d237bd77
+      SOURCE_REF: ${{ inputs.source_ref }}
+    steps:
+      - name: Require immutable public source revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_REF" =~ ^[0-9a-f]{40}$ ]]
+      - uses: actions/checkout@v4
+        with:
+          path: private-input
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: DaemonArchangel/table-tennis-tegra
+          ref: ${{ inputs.source_ref }}
+          path: port
+          persist-credentials: false
+      - name: Validate and extract authorized input archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C port rev-parse HEAD)" = "$SOURCE_REF"
+          mkdir -p private-work/generated private-work/mesa
+          python3 port/scripts/switch/private_archive.py private-input/generated.zip private-work/generated
+          # Only trusted game-free artifact from the successful public smoke job.
+          python3 port/scripts/switch/private_archive.py --nvk private-input/tt-nvk-sdk.zip private-work/mesa
+          test "$(cat private-work/mesa/sdk-pin.txt)" = "$NX_PIN"
+          grep -F "$MESA_PIN" private-work/mesa/SOURCE.txt
+          grep -F 'mesa-switch-masseffect.patch' private-work/mesa/SOURCE.txt
+          (cd private-work/mesa && sha256sum -c SHA256SUMS)
+      - name: Prepare pinned Horizon SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          candidate="$GITHUB_WORKSPACE/private-work/sdk-source"
+          git init "$candidate"
+          git -C "$candidate" config core.autocrlf false
+          git -C "$candidate" remote add origin https://github.com/nebadasSwifty/masseffect-nx.git
+          git -C "$candidate" fetch --depth=1 origin "$NX_PIN"
+          git -C "$candidate" checkout --detach FETCH_HEAD
+          test "$(git -C "$candidate" rev-parse HEAD)" = "$NX_PIN"
+          python3 "$candidate/tools/fetch_thirdparty.py"
+          python3 port/scripts/switch/prepare_sdk.py "$candidate"
+          test -z "$(git -C "$candidate" status --porcelain --untracked-files=no)"
+      - name: Prepare and check matching ARM64 toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build -t tt-private-build:local - <<'DOCKERFILE'
+          FROM devkitpro/devkita64:latest
+          RUN apt-get update && apt-get install -y --no-install-recommends python3 git cmake ninja-build glslang-tools && rm -rf /var/lib/apt/lists/*
+          DOCKERFILE
+          docker run --rm -v "$GITHUB_WORKSPACE/private-work/mesa:/mesa:ro" \
+            --entrypoint /bin/bash tt-private-build:local -c '
+              set -euo pipefail
+              cd /opt/devkitpro
+              test "$(devkitA64/bin/aarch64-none-elf-g++ -dumpfullversion)" = "$(cat /mesa/gcc-version.txt)"
+              sha256sum -c /mesa/target-sha256.txt
+              devkitA64/bin/aarch64-none-elf-nm -g --defined-only /mesa/opt/devkitpro/portlibs/switch/lib/libvulkan.a > /tmp/nvk-symbols
+              grep -E " [BD] nvk_switch_draw$" /tmp/nvk-symbols
+            '
+      - name: Compile and link actual game privately
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$GITHUB_WORKSPACE/private-work"
+          # This runner is hosted and isolated from the public repo. Do not publish
+          # any generated source, private output or logs to the public project.
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e DEVKITPRO=/opt/devkitpro \
+            -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" -w "$GITHUB_WORKSPACE" \
+            --entrypoint /bin/bash tt-private-build:local -c '
+              set -euo pipefail
+              work="$1"
+              cmake -S port/scripts/switch/game -B "$work/build" -G Ninja \
+                -DCMAKE_BUILD_TYPE=Release \
+                -DCMAKE_TOOLCHAIN_FILE="$work/sdk-source/tools/switch/cmake/switch-devkitA64.cmake" \
+                -DREXSDK_DIR="$work/sdk-source/sdk" \
+                -DREXGLUE_SWITCH_NVK_SDK="$work/mesa/opt/devkitpro/portlibs/switch" \
+                -DTT_GENERATED_DIR="$work/generated/default"
+              cmake --build "$work/build" --target tt-tegra-game --parallel 2
+              test -s "$work/build/tt-tegra-game.nro"
+              test -s "$work/build/tt-tegra-game"
+              /opt/devkitpro/devkitA64/bin/aarch64-none-elf-nm "$work/build/tt-tegra-game" > "$work/elf-symbols.txt"
+              grep -E "^0000000000000000 T _start$" "$work/elf-symbols.txt"
+              echo "TT_GAME PASS private-arm64-link"
+            ' _ "$work"
+      - name: Downloadable private NRO
+        uses: actions/upload-artifact@v4
+        with:
+          name: tt-tegra-game-private
+          path: private-work/build/tt-tegra-game.nro
+          if-no-files-found: error
+          retention-days: 3
