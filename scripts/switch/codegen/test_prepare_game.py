@@ -4,6 +4,8 @@
 import tempfile
 import unittest
 import zipfile
+from unittest.mock import Mock, patch
+from bundle_windows import copy_thirdparty_notices
 from pathlib import Path
 from prepare_game import PATTERN, audit, digest, open_kit, resolve_xex
 
@@ -75,6 +77,32 @@ class LocalInputTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     with open_kit(archive):
                         self.fail("Unsafe archive accepted")
+
+
+class PackagingTest(unittest.TestCase):
+    def test_skip_non_notice_before_stat(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            thirdparty = root / "thirdparty"
+            notice = thirdparty / "dependency" / "LICENSE.txt"
+            notice.parent.mkdir(parents=True)
+            notice.write_text("synthetic license", encoding="utf-8")
+            inaccessible = Mock()
+            inaccessible.name = "MoltenVK"
+            inaccessible.is_file.side_effect = PermissionError("synthetic WinError 5")
+            with patch.object(Path, "rglob", return_value=[inaccessible, notice]):
+                copy_thirdparty_notices(thirdparty, root / "licenses")
+            inaccessible.is_file.assert_not_called()
+            self.assertEqual((root / "licenses/thirdparty/dependency/LICENSE.txt").read_text(),
+                             "synthetic license")
+
+    def test_notice_stat_failure_is_not_suppressed(self):
+        inaccessible = Mock()
+        inaccessible.name = "LICENSE"
+        inaccessible.is_file.side_effect = PermissionError("notice unavailable")
+        with patch.object(Path, "rglob", return_value=[inaccessible]):
+            with self.assertRaises(PermissionError):
+                copy_thirdparty_notices(Path("thirdparty"), Path("licenses"))
 
 
 if __name__ == "__main__":

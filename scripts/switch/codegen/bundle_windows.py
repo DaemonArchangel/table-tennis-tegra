@@ -13,6 +13,18 @@ import zipfile
 
 PIN = "650e14ef109fb0d39bd68ba8d7af61fe459265b8"
 
+def copy_thirdparty_notices(thirdparty, licenses):
+    # Filter by basename before stat(): unused macOS framework links may be
+    # inaccessible on Windows. Do not suppress errors on actual notice files.
+    for file in thirdparty.rglob("*"):
+        if file.name.lower().split(".")[0] not in ("license", "copying", "notice"):
+            continue
+        if file.is_file():
+            dst = licenses / "thirdparty" / file.relative_to(thirdparty)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(file, dst)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--candidate", type=Path, required=True)
@@ -40,19 +52,17 @@ def main():
         licenses.mkdir()
         shutil.copy2(candidate / "sdk/LICENSE", licenses / "SDK-LICENSE")
         shutil.copy2(candidate / "THIRD_PARTY_NOTICES.md", licenses / "THIRD_PARTY_NOTICES.md")
-        thirdparty = candidate / "sdk/thirdparty"
-        for file in thirdparty.rglob("*"):
-            if file.is_file() and file.name.lower().split(".")[0] in ("license", "copying", "notice"):
-                dst = licenses / "thirdparty" / file.relative_to(thirdparty)
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(file, dst)
+        copy_thirdparty_notices(candidate / "sdk/thirdparty", licenses)
         shutil.copy2(Path(__file__).with_name("patch_windows_host.py"), licenses / "patch_windows_host.py")
         (licenses / "SOURCE.txt").write_text("https://github.com/nebadasSwifty/masseffect-nx/tree/" + PIN + "/sdk\nWindows host only: see patch_windows_host.py for the exact applied filesystem changes.\n", encoding="utf-8")
         # No compiler/SDK directories in the child executable's PATH.
         env = dict(os.environ, PATH=str(kit) + os.pathsep + str(Path(os.environ["SystemRoot"]) / "System32"))
-        with (kit / "codegen-help.txt").open("wb") as log:
-            subprocess.run([str(kit / "rexglue.exe"), "codegen", "--help"], cwd=root, env=env,
-                           stdout=log, stderr=subprocess.STDOUT, check=True)
+        help_result = subprocess.run([str(kit / "rexglue.exe"), "codegen", "--help"],
+                                     cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        (kit / "codegen-help.txt").write_bytes(help_result.stdout)
+        if help_result.returncode:
+            print(help_result.stdout.decode(errors="replace"), flush=True)
+            raise ValueError(f"Relocated generator help failed: exit 0x{help_result.returncode & 0xffffffff:08x}")
         fixture = Path(__file__).with_name("generate_fixture.py").resolve()
         # The Python executable is absolute; only its child generator needs the staged DLLs.
         result = subprocess.run([sys.executable, str(fixture), "--generator", str(kit / "rexglue.exe"),
