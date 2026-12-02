@@ -71,6 +71,19 @@ jobs:
           printf '%s\n' "$NX_PIN" > ci-codegen/sdk-pin.txt
           printf '%s\n' "$GITHUB_SHA" > ci-codegen/source-commit.txt
           cat ci-codegen/fixture/generated/ppc_test_functions.cpp
+      - name: Test private game-codegen audit (no retail input)
+        run: python3 scripts/switch/codegen/test_prepare_game.py
+      - name: Package and retest native host generator
+        shell: bash
+        run: |
+          bash scripts/switch/codegen/bundle_host.sh "$RUNNER_TEMP/masseffect-nx" ci-host-kit
+      - name: Upload reusable game-free host generator
+        uses: actions/upload-artifact@v4
+        with:
+          name: tt-host-codegen-linux-x86_64
+          path: ci-host-kit/tt-host-codegen-linux-x86_64.tar.gz
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload synthetic codegen outputs and diagnostics
         if: always()
         uses: actions/upload-artifact@v4

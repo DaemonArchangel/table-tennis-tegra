@@ -1,0 +1,23 @@
+# G3 / 006A — private production codegen
+
+G2 synthetic probes passed on physical Switch, including 005D visual white/green guest swap. Now translate the actual supported retail executable locally. No retail data, derived game code, raw codegen log, game NRO or private build artifacts in public CI. No game boot claim.
+
+## Host kit
+
+Wait for green host-codegen job in Horizon synthetic PPC codegen workflow. Artifact tt-host-codegen-linux-x86_64 contains tt-host-codegen-linux-x86_64.tar.gz. Built from pinned Mass Effect NX SDK 650e14ef109fb0d39bd68ba8d7af61fe459265b8, x86-64-v2. The kit includes local SDK libraries, not system libraries. CI checks relocation and synthetic generation, license notices and checksums. Intended for Ubuntu 24.04 x86-64 (including WSL2 on Windows); not Windows native. May need runtime system packages matching ldd output (Ubuntu 24.04). Use only the trusted artifact from this repository; verify SHA256SUMS. No compiler or devkitPro needed for this phase.
+
+## Procedure
+
+From repo root in Ubuntu 24.04 / WSL2, with git, python3 (3.11+), coreutils and tar installed:
+
+    git pull --ff-only
+    mkdir -p .tools
+    tar -xzf /path/to/tt-host-codegen-linux-x86_64.tar.gz -C .tools
+    (cd .tools/tt-host-codegen && sha256sum -c SHA256SUMS)
+    python3 scripts/switch/codegen/prepare_game.py --kit .tools/tt-host-codegen --xex /path/to/your/extracted/default.xex --run-name first
+
+Windows drives are visible under /mnt/c, /mnt/d, etc in WSL. Use extracted default.xex from your own supported USA/Europe disc (Title ID 545407DF), not the ISO itself. The script checks exact known fingerprint, does not modify original file, and refuses overwrites or nonignored output directories. Rerun with a different run-name if needed. No network requests in private script. It stages only the executable and manifest inputs in build/switch-private/first, invokes real production scanner/codegen and writes local codegen.log and compatibility.json. Do not commit or upload generated code, XEX or raw codegen log. Share ONLY compatibility.json (redacted counts/classifications) even if generation fails. If kit fails before report, share terminal error with private paths removed.
+
+## Acceptance and next gate
+
+TT_GAME PASS production-codegen; nonempty sources and init/PCH/func headers. Audit desktop native edits using same body regex/hash algorithm as patch_native.py. Classifications exact-input, already-patched, different, missing, duplicate. No edits applied. Successful generation does not mean compatible native patches, complete game scanning, successful link or playable game. Review report before implementing offline hooks; preserve existing hash validation, no blind offset application or success stubs. Stage 006B private ARM64 game build with minimal offline host, local game data, explicit diagnostics. Stock clocks remain required; no graphics or runtime optimization settings copied blindly from Mass Effect. Root README intentionally untouched.
