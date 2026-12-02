@@ -16,7 +16,10 @@ mkdir -p "$kit/lib" "$kit/licenses"
 binary="$(realpath "$candidate/sdk/out/host/rexglue")"
 cp "$binary" "$kit/rexglue.bin"
 ldd "$binary" | tee "$kit/original-ldd.txt"
-! grep -q 'not found' "$kit/original-ldd.txt"
+if grep -q 'not found' "$kit/original-ldd.txt"; then
+  echo "Unresolved dependency in host generator" >&2
+  exit 1
+fi
 # ldd prints transitive dependencies. Preserve the loader's SONAME spelling,
 # not merely the name of the ultimate symlink target.
 while read -r name arrow path rest; do
@@ -45,8 +48,10 @@ done < <(find "$candidate/sdk/thirdparty" -type f \( -iname 'license' -o -iname 
 printf '%s\n' 'Source: https://github.com/nebadasSwifty/masseffect-nx/tree/650e14ef109fb0d39bd68ba8d7af61fe459265b8/sdk' > "$kit/licenses/SOURCE.txt"
 # Ensure the relocated binary does not resolve any library from the SDK tree.
 LD_LIBRARY_PATH="$kit/lib" ldd "$kit/rexglue.bin" | tee "$kit/bundle-ldd.txt"
-! grep -q 'not found' "$kit/bundle-ldd.txt"
-! grep -Fq "$candidate/" "$kit/bundle-ldd.txt"
+if grep -q 'not found' "$kit/bundle-ldd.txt" || grep -Fq "$candidate/" "$kit/bundle-ldd.txt"; then
+  echo "Relocated generator still has missing or checkout-local dependencies" >&2
+  exit 1
+fi
 "$kit/rexglue" codegen --help > "$kit/codegen-help.txt"
 # Retest the executable from its new location before shipping it.
 script_dir="$(cd "$(dirname "$0")" && pwd -P)"
