@@ -1,0 +1,68 @@
+name: Windows native game codegen kit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/windows-codegen.yml'
+      - 'scripts/switch/codegen/**'
+permissions:
+  contents: read
+concurrency:
+  group: windows-codegen-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  windows-host:
+    runs-on: windows-2022
+    timeout-minutes: 120
+    env:
+      NX_PIN: 650e14ef109fb0d39bd68ba8d7af61fe459265b8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Fetch pinned SDK
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          git config --global core.longpaths true
+          $candidate = Join-Path $env:RUNNER_TEMP 'tt-nx'
+          git init $candidate
+          git -C $candidate remote add origin https://github.com/nebadasSwifty/masseffect-nx.git
+          git -C $candidate fetch --depth=1 origin $env:NX_PIN
+          git -C $candidate checkout --detach FETCH_HEAD
+          if ((git -C $candidate rev-parse HEAD) -ne $env:NX_PIN) { throw 'SDK pin mismatch' }
+          python "$candidate/tools/fetch_thirdparty.py"
+      - name: Build native Windows generator
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $candidate = Join-Path $env:RUNNER_TEMP 'tt-nx'
+          $clang = (Get-Command clang.exe).Source
+          $clangxx = (Get-Command clang++.exe).Source
+          & $clangxx --version
+          cmake -S "$candidate/sdk" -B "$candidate/sdk/out/build/win-host" -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_C_COMPILER=$clang" "-DCMAKE_CXX_COMPILER=$clangxx" "-DCMAKE_C_FLAGS=-march=x86-64-v2" "-DCMAKE_CXX_FLAGS=-march=x86-64-v2" -DREXGLUE_USE_D3D12=OFF -DREXGLUE_USE_VULKAN=ON -DREXGLUE_ENABLE_FIDELITYFX=OFF
+          cmake --build "$candidate/sdk/out/build/win-host" --target rexglue --parallel 4
+          if (!(Test-Path "$candidate/sdk/out/win-amd64/rexglue.exe")) { throw 'Missing native generator' }
+      - name: Test and package native tool
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          python scripts/switch/codegen/test_prepare_game.py
+          python scripts/switch/codegen/bundle_windows.py --candidate "$env:RUNNER_TEMP/tt-nx" --output ci-windows-kit
+      - name: Upload Windows generator
+        uses: actions/upload-artifact@v4
+        with:
+          name: tt-host-codegen-windows-x86_64
+          path: ci-windows-kit/tt-host-codegen-windows-x86_64.zip
+          if-no-files-found: error
+          retention-days: 14

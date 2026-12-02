@@ -21,3 +21,14 @@ Windows drives are visible under /mnt/c, /mnt/d, etc in WSL. Use extracted defau
 ## Acceptance and next gate
 
 TT_GAME PASS production-codegen; nonempty sources and init/PCH/func headers. Audit desktop native edits using same body regex/hash algorithm as patch_native.py. Classifications exact-input, already-patched, different, missing, duplicate. No edits applied. Successful generation does not mean compatible native patches, complete game scanning, successful link or playable game. Review report before implementing offline hooks; preserve existing hash validation, no blind offset application or success stubs. Stage 006B private ARM64 game build with minimal offline host, local game data, explicit diagnostics. Stock clocks remain required; no graphics or runtime optimization settings copied blindly from Mass Effect. Root README intentionally untouched.
+
+
+## Windows procedure (preferred for this project owner)
+
+Wait for **Windows native game codegen kit** to succeed. Download artifact tt-host-codegen-windows-x86_64, extract its inner ZIP into .tools so .tools/tt-host-codegen/rexglue.exe exists. From a PowerShell prompt in the repository, with Git and Python 3.11+ available:
+
+    git pull --ff-only
+    Expand-Archive -LiteralPath 'C:\path\to\tt-host-codegen-windows-x86_64.zip' -DestinationPath .tools
+    py -3 scripts/switch/codegen/prepare_game.py --kit .tools/tt-host-codegen --xex 'D:\Games\TableTennis\default.xex' --run-name first
+
+Use a fresh kit folder (do not mix Linux and Windows kits). Python verifies the kit checksums; no Bash, WSL, Docker, compiler or Linux required. Microsoft Visual C++ x64 redistributable may be needed if absent. Send only build/switch-private/first/compatibility.json. Native Windows generator is a new CI target, not yet validated. The final private ARM64 build is separate and still needs a Windows-compatible toolchain path. The Linux procedure above remains optional.

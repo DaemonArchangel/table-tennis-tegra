@@ -5,6 +5,7 @@ import argparse
 import collections
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -58,9 +59,24 @@ def audit(folder, rules):
 def check_kit(kit):
     if (kit / "sdk-pin.txt").read_text().strip() != PIN:
         raise ValueError("Generator kit SDK revision mismatch")
-    subprocess.run(["sha256sum", "--strict", "-c", "SHA256SUMS"],
-                   cwd=kit, check=True, stdout=subprocess.DEVNULL)
-    executable = kit / "rexglue"
+    entries = set()
+    for line in (kit / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
+        match = re.fullmatch(r"([0-9a-f]{64}) [ *](.+)", line)
+        if not match:
+            raise ValueError("Invalid kit checksum entry")
+        expected, name = match.groups()
+        path = (kit / name).resolve()
+        if not path.is_relative_to(kit) or path in entries or not path.is_file():
+            raise ValueError("Invalid or duplicate kit checksum path")
+        if sha(path) != expected:
+            raise ValueError("Kit checksum mismatch: " + name)
+        entries.add(path)
+    executable = kit / ("rexglue.exe" if os.name == "nt" else "rexglue")
+    if executable.resolve() not in entries or (kit / "sdk-pin.txt").resolve() not in entries:
+        raise ValueError("Kit executable or SDK pin missing from checksum manifest")
+    for path in kit.glob("*.dll"):
+        if path.resolve() not in entries:
+            raise ValueError("Unchecked DLL in generator kit: " + path.name)
     if not executable.is_file():
         raise ValueError("Generator executable missing")
     return executable
@@ -83,7 +99,7 @@ def main():
     if work.resolve() != work or work.exists():
         raise ValueError("Use a new private run directory (no symlinks or overwrites)")
     # Refuse to stage original-derived files unless Git actually ignores them.
-    subprocess.run(["git", "check-ignore", "-q", str(work.relative_to(ROOT) / "private_work/default.xex")],
+    subprocess.run(["git", "check-ignore", "-q", (work.relative_to(ROOT) / "private_work/default.xex").as_posix()],
                    cwd=ROOT, check=True)
     project = work / "project"
     inputs = work / "private_work"
