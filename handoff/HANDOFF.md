@@ -1,8 +1,10 @@
 # Table Tennis Tegra — maintainer and agent handoff
 
-**Start here.** This document is the durable entry point for a new maintainer, contributor, AI-assisted development session, or downstream fork. Chat history is not required. Last substantive update: 2026-12-01 (G2 hardware accepted; G3 private Windows codegen preparation). This is a development project, not a playable Switch release.
+**Start here.** This document is the durable entry point for a new maintainer, contributor, AI-assisted development session, or downstream fork. Chat history is not required. Last substantive update: 2026-12-02 (007B reached intro logos; 007C diagnostic build pending; engineering charter adopted). This is a development project, not a playable Switch release.
 
 ## 1. Read this before changing anything
+
+**Maintainer mandate (2026-12-02): read [ENGINEERING_CHARTER.md](ENGINEERING_CHARTER.md) first.** Static recompilation is the reference, not the final architecture. Pursue measured, incremental native function/subsystem/renderer replacements, original Xbox 360 experience at stock clocks, and validated reusable game-independent engineering across Blam-NX, PerfectDarkZero-NX and future titles. The charter governs all optimization work; it does not waive current boot/correctness gates.
 
 1. Inspect the current branch, commit, uncommitted changes and recent history. Do not assume this snapshot is still current.
 2. Read [DEVNOTES.md](../DEVNOTES.md), the chronological Tegra work log, then [the inherited Linux devlog](../docs/DEVLOG.md) and [archived upstream README](UPSTREAM_README.md). The latter is a verbatim archive of the old root README; its relative paths were written for the repository root, and its release links refer to upstream Linux releases, not Tegra releases.
