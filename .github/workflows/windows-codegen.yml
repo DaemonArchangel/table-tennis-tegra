@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Test private game-codegen helpers (no retail input)
+        run: python scripts/switch/codegen/test_prepare_game.py
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
@@ -58,7 +60,6 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          python scripts/switch/codegen/test_prepare_game.py
           python scripts/switch/codegen/bundle_windows.py --candidate "$env:RUNNER_TEMP/tt-nx" --output ci-windows-kit
       - name: Upload Windows generator
         uses: actions/upload-artifact@v4

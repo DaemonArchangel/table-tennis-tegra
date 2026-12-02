@@ -47,7 +47,7 @@ def main():
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(file, dst)
         shutil.copy2(Path(__file__).with_name("patch_windows_host.py"), licenses / "patch_windows_host.py")
-        (licenses / "SOURCE.txt").write_text("https://github.com/nebadasSwifty/masseffect-nx/tree/" + PIN + "/sdk\nWindows host only: see patch_windows_host.py for the exact applied filesystem change.\n", encoding="utf-8")
+        (licenses / "SOURCE.txt").write_text("https://github.com/nebadasSwifty/masseffect-nx/tree/" + PIN + "/sdk\nWindows host only: see patch_windows_host.py for the exact applied filesystem changes.\n", encoding="utf-8")
         # No compiler/SDK directories in the child executable's PATH.
         env = dict(os.environ, PATH=str(kit) + os.pathsep + str(Path(os.environ["SystemRoot"]) / "System32"))
         with (kit / "codegen-help.txt").open("wb") as log:

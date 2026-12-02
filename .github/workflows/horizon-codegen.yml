@@ -25,6 +25,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Test private game-codegen helpers (no retail input)
+        run: python3 scripts/switch/codegen/test_prepare_game.py
       - name: Install host compiler and SDK dependencies
         shell: bash
         run: |
@@ -71,8 +73,6 @@ jobs:
           printf '%s\n' "$NX_PIN" > ci-codegen/sdk-pin.txt
           printf '%s\n' "$GITHUB_SHA" > ci-codegen/source-commit.txt
           cat ci-codegen/fixture/generated/ppc_test_functions.cpp
-      - name: Test private game-codegen audit (no retail input)
-        run: python3 scripts/switch/codegen/test_prepare_game.py
       - name: Package and retest native host generator
         shell: bash
         run: |

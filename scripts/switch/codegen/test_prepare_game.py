@@ -5,7 +5,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
-from prepare_game import audit, digest, open_kit, resolve_xex
+from prepare_game import PATTERN, audit, digest, open_kit, resolve_xex
 
 
 class AuditTest(unittest.TestCase):
@@ -16,7 +16,11 @@ class AuditTest(unittest.TestCase):
             b = "DEFINE_REX_FUNC(b) {\n  changed();\n}\n"
             c = "DEFINE_REX_FUNC(c) {\n  different();\n}\n"
             d = "DEFINE_REX_FUNC(d) {\n}\n"
-            (root / "test.cpp").write_text(a + b + c + d + d)
+            # The production regex stops just before the separator newline
+            # preceding the next DEFINE_REX_FUNC, not after it.
+            fixture = "\n".join((a, b, c, d, d))
+            self.assertEqual([m.group(0) for m in PATTERN.finditer(fixture)], [a, b, c, d, d])
+            (root / "test.cpp").write_text(fixture)
             (root / "test.h").write_text("header\n")
             rules = [
                 {"name": "a", "input_sha256": digest(a), "output_sha256": "x"},
