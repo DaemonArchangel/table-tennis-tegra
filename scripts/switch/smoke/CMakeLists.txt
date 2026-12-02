@@ -142,3 +142,12 @@ target_compile_features(tt-tegra-guest-swap PRIVATE cxx_std_23)
 target_compile_options(tt-tegra-guest-swap PRIVATE -g1 -ffp-contract=off -fno-strict-aliasing)
 rexglue_configure_target(tt-tegra-guest-swap GPU_PLUGINS xenos)
 rexglue_switch_add_nro(tt-tegra-guest-swap NAME "Table Tennis Tegra Guest Swap Test" AUTHOR "Table Tennis Tegra contributors" VERSION "0.5.5")
+
+
+# G3 host API compile contract: no retail image, no link, no NRO.
+add_library(tt-tegra-game-host-contract OBJECT ../game/main.cpp)
+target_compile_definitions(tt-tegra-game-host-contract PRIVATE TT_HOST_CONTRACT_ONLY=1)
+target_compile_features(tt-tegra-game-host-contract PRIVATE cxx_std_23)
+target_link_libraries(tt-tegra-game-host-contract PRIVATE rex::runtime)
+rexglue_apply_target_settings(tt-tegra-game-host-contract)
+target_compile_options(tt-tegra-game-host-contract PRIVATE -ffp-contract=off -fno-strict-aliasing)

@@ -1,0 +1,20 @@
+# G3 / 006B — first private ARM64 compile baseline
+
+006A accepted on user's Windows PC: supported XEX, 16993 generated definitions, 25/27 desktop patch inputs exact. Two differ: tabletennis_pch.h (SDK/platform header and desktop hooks), sub_8235B750 (desktop frame pacing insertion). These are not evidence of translation errors. All edits remain unapplied.
+
+## Current target
+
+scripts/switch/game consumes the existing private generated/default directory, its sources.cmake and PCH, and the pinned Horizon SDK/NVK. It builds a separate tt-tegra-game executable/NRO with a minimal real ReXApp lifecycle, stock Xenos renderer, and boot-stage logging. No copied Mass Effect game hooks, desktop feature dependencies, forced success imports or clock requests. This first baseline deliberately excludes ALL desktop native edits, including offline menu behavior; expect missing functionality and possible startup failures. Reconcile offline hooks in a separate gate after real compile/link. Never skip hash checks to reuse stale offsets.
+
+CI builds the host API object only against the real SDK with an external image descriptor declaration, no retail data or fabricated executable; does not link it, does not validate generated sources and does not claim a game boot. The private target is not yet compiled.
+
+## Developer build contract (not yet a user-ready Windows recipe)
+
+Requires the pinned prepared SDK (650e14ef109fb0d39bd68ba8d7af61fe459265b8), exact validated AArch64 NVK archive from Mesa d4a00ea0ab3f59afb967cc5d779e4263d237bd77 with patch, matching devkitA64/libnx/portlibs, CMake and Ninja. Use the candidate toolchain (supports Windows executable suffixes); validate Windows-specific dependency setup separately. Example configuration, only once those dependencies are available:
+
+    cmake -S scripts/switch/game -B build/switch-private/first/arm64 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=<candidate>/tools/switch/cmake/switch-devkitA64.cmake -DREXSDK_DIR=<candidate>/sdk -DREXGLUE_SWITCH_NVK_SDK=<mesa>/opt/devkitpro/portlibs/switch -DTT_GENERATED_DIR=<absolute-path-to-first>/project/generated/default
+    cmake --build build/switch-private/first/arm64 --target tt-tegra-game --parallel 4
+
+Never run this with unverified dependencies or upload private build output. Windows native devkitPro and game-independent SDK/NVK preparation are the next infrastructure task; user does not need to install WSL/Docker. Keep the original first directory and generated files. No new user-side task until the toolchain is ready.
+
+Future hardware layout: sdmc:/switch/table-tennis-tegra/tt-tegra-game.nro with extracted game_root/default.xex and all retail assets alongside it. Full application memory, stock clocks. Keep ELF and raw logs private until redacted. Boot log milestones do not indicate a rendered frame.

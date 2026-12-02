@@ -33,3 +33,7 @@ Download the artifact **tt-host-codegen-windows-x86_64** from a successful run o
 Replace the example paths with the actual ZIP and extracted game directory containing default.xex. Alternatively use --xex with the executable itself. Already extracted kit directories are still supported. The helper temporarily unpacks the kit, rejects unsafe archive paths, verifies the SDK pin and checksums, verifies the retail executable, runs real codegen and audits the generated output. No manual extraction, Bash, WSL, Docker, compiler or Linux required. Only use trusted CI artifacts; checksums alone are not signatures. Microsoft Visual C++ x64 redistributable may be needed if absent.
 
 Send only build/switch-private/first/compatibility.json. No raw game files, generated code, or raw log. If retrying after a private run directory was created, choose another run name. Do not delete a successful generation: it can be reused for later builds while its generator/manifest/overrides remain compatible. The final private ARM64 build is a separate gate and needs a Windows-compatible toolchain path. Native Windows generator and the simplified ZIP workflow still require CI and real local validation.
+
+## Accepted 006A
+
+Physical user Windows generation succeeded: 16993 functions, 25 exact-input and two different native edits. Preserve the first private run; do not regenerate or apply desktop native edits. See [G3_GAME_BUILD.md](G3_GAME_BUILD.md) for the next gate.

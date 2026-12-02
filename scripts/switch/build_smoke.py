@@ -111,6 +111,8 @@ def main():
                 targets += ("tt-tegra-codegen",)
             run(["cmake", "--build", build, "--target", *targets,
                  "--parallel", args.jobs], env)
+            run(["cmake", "--build", build, "--target", "tt-tegra-game-host-contract",
+                 "--parallel", args.jobs], env)
             for target in targets:
                 nro = require_file(build / (target + ".nro"))
                 elf = require_file(build / target)
