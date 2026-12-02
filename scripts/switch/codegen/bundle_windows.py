@@ -21,8 +21,8 @@ def main():
     candidate = args.candidate.resolve()
     if subprocess.check_output(["git", "-C", str(candidate), "rev-parse", "HEAD"], text=True).strip() != PIN:
         raise ValueError("Unexpected SDK revision")
-    if subprocess.check_output(["git", "-C", str(candidate), "status", "--porcelain", "--untracked-files=no"], text=True).strip():
-        raise ValueError("Tracked SDK files modified")
+    from patch_windows_host import verify
+    verify(candidate)
     binary = candidate / "sdk/out/win-amd64/rexglue.exe"
     if not binary.is_file():
         raise ValueError("Native generator missing: " + str(binary))
@@ -46,7 +46,8 @@ def main():
                 dst = licenses / "thirdparty" / file.relative_to(thirdparty)
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(file, dst)
-        (licenses / "SOURCE.txt").write_text("https://github.com/nebadasSwifty/masseffect-nx/tree/" + PIN + "/sdk\n")
+        shutil.copy2(Path(__file__).with_name("patch_windows_host.py"), licenses / "patch_windows_host.py")
+        (licenses / "SOURCE.txt").write_text("https://github.com/nebadasSwifty/masseffect-nx/tree/" + PIN + "/sdk\nWindows host only: see patch_windows_host.py for the exact applied filesystem change.\n", encoding="utf-8")
         # No compiler/SDK directories in the child executable's PATH.
         env = dict(os.environ, PATH=str(kit) + os.pathsep + str(Path(os.environ["SystemRoot"]) / "System32"))
         with (kit / "codegen-help.txt").open("wb") as log:

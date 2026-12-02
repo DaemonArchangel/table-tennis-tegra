@@ -40,6 +40,7 @@ jobs:
           git -C $candidate checkout --detach FETCH_HEAD
           if ((git -C $candidate rev-parse HEAD) -ne $env:NX_PIN) { throw 'SDK pin mismatch' }
           python "$candidate/tools/fetch_thirdparty.py"
+          python scripts/switch/codegen/patch_windows_host.py --candidate "$candidate"
       - name: Build native Windows generator
         shell: pwsh
         run: |
