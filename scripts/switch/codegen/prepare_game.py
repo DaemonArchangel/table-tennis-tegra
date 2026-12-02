@@ -108,7 +108,7 @@ def open_kit(path):
     with tempfile.TemporaryDirectory(prefix="tt-codegen-kit-") as tmp:
         root = Path(tmp).resolve()
         with zipfile.ZipFile(path) as archive:
-            if archive.namelist() == [inner_name]:
+            if [m.orig_filename for m in archive.infolist()] == [inner_name]:
                 inner = root / inner_name
                 with archive.open(inner_name) as source, inner.open("xb") as target:
                     shutil.copyfileobj(source, target)
@@ -116,11 +116,12 @@ def open_kit(path):
         with zipfile.ZipFile(path) as archive:
             seen = set()
             for member in archive.infolist():
-                name = member.filename
+                # ZipInfo.filename normalizes backslashes on Windows; validate raw name.
+                name = member.orig_filename
                 parts = name.rstrip("/").split("/")
                 if (len(parts) < 2 or parts[0] != "tt-host-codegen"
                         or any(not part or part in (".", "..") or "\\" in part
-                               or ":" in part or part.endswith((".", " ")) for part in parts)):
+                               or ":" in part or "\0" in part or part.endswith((".", " ")) for part in parts)):
                     raise ValueError("Unexpected kit archive path: " + name)
                 target = root.joinpath(*parts)
                 if not target.resolve().is_relative_to(root) or name.rstrip("/").casefold() in seen:

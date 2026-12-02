@@ -68,7 +68,10 @@ class LocalInputTest(unittest.TestCase):
             archive = Path(tmp) / "bad.zip"
             for name in ("tt-host-codegen/../escape", "tt-host-codegen/a\\b", "outside/file"):
                 with zipfile.ZipFile(archive, "w") as z:
-                    z.writestr(name, "synthetic")
+                    # Preserve deliberately malformed raw ZIP name on Windows.
+                    member = zipfile.ZipInfo("placeholder")
+                    member.filename = name
+                    z.writestr(member, "synthetic")
                 with self.assertRaises(ValueError):
                     with open_kit(archive):
                         self.fail("Unsafe archive accepted")
