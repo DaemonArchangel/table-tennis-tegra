@@ -149,5 +149,8 @@ add_library(tt-tegra-game-host-contract OBJECT ../game/main.cpp)
 target_compile_definitions(tt-tegra-game-host-contract PRIVATE TT_HOST_CONTRACT_ONLY=1)
 target_compile_features(tt-tegra-game-host-contract PRIVATE cxx_std_23)
 target_link_libraries(tt-tegra-game-host-contract PRIVATE rex::runtime)
+# Match the include usage of rexglue_switch_configure_target for ReXApp consumers.
+target_include_directories(tt-tegra-game-host-contract PRIVATE
+    $<TARGET_PROPERTY:imgui,INTERFACE_INCLUDE_DIRECTORIES>)
 rexglue_apply_target_settings(tt-tegra-game-host-contract)
 target_compile_options(tt-tegra-game-host-contract PRIVATE -ffp-contract=off -fno-strict-aliasing)

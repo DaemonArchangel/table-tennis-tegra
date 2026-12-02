@@ -18,3 +18,14 @@ Requires the pinned prepared SDK (650e14ef109fb0d39bd68ba8d7af61fe459265b8), exa
 Never run this with unverified dependencies or upload private build output. Windows native devkitPro and game-independent SDK/NVK preparation are the next infrastructure task; user does not need to install WSL/Docker. Keep the original first directory and generated files. No new user-side task until the toolchain is ready.
 
 Future hardware layout: sdmc:/switch/table-tennis-tegra/tt-tegra-game.nro with extracted game_root/default.xex and all retail assets alongside it. Full application memory, stock clocks. Keep ELF and raw logs private until redacted. Boot log milestones do not indicate a rendered frame.
+
+
+## Native Windows preparation (006B infrastructure, pending CI)
+
+Use the official devkitPro Windows installer (https://github.com/devkitPro/installer/releases/latest), select Switch Development, and install native CMake and Ninja (no Linux or WSL). The compiler version and target libraries must match the exported NVK artifact; do not mix an unpatched Vulkan portlib with our driver. Install the missing official portlibs locally using the devkitPro package manager if needed, not in GitHub CI. C:/devkitPro and a short repo path without spaces are recommended. The Windows source-build route is not yet proven.
+
+After a successful ordinary Horizon NVK and smoke NRO run, download tt-nvk-sdk and extract to a separate folder such as C:\Projects\tt-nvk-sdk (SOURCE.txt must be directly inside). The artifact contains only the driver, source provenance, licenses and target ABI checksums. The new wrapper reuses existing build/switch-private/first, verifies the report and staged XEX, fetches clean pinned SDK sources on explicit request, applies the existing FFmpeg preparation, and configures/compiles the private target.
+
+    py -3 scripts/switch/build_game.py --mesa-sdk "C:\Projects\tt-nvk-sdk" --devkitpro "C:\devkitPro" --prepare-sdk --configure-only
+
+After successful configure, the same command without --prepare-sdk and --configure-only will compile the private ELF/NRO. No retail material goes to CI. Do not run until the artifact export and host contract succeed; if preflight rejects a version or target library, report the error instead of bypassing it. The report audit is not a full generated-source hash inventory. A successful link is not a boot or gameplay claim.

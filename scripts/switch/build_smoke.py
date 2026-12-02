@@ -109,9 +109,9 @@ def main():
             targets = ("tt-tegra-smoke", "tt-tegra-present", "tt-tegra-shader", "tt-tegra-ppc", "tt-tegra-pm4", "tt-tegra-guest-gpu", "tt-tegra-ucode", "tt-tegra-translated-draw", "tt-tegra-guest-draw", "tt-tegra-guest-swap")
             if generated:
                 targets += ("tt-tegra-codegen",)
-            run(["cmake", "--build", build, "--target", *targets,
-                 "--parallel", args.jobs], env)
             run(["cmake", "--build", build, "--target", "tt-tegra-game-host-contract",
+                 "--parallel", args.jobs], env)
+            run(["cmake", "--build", build, "--target", *targets,
                  "--parallel", args.jobs], env)
             for target in targets:
                 nro = require_file(build / (target + ".nro"))

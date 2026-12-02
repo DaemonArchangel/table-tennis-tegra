@@ -237,6 +237,20 @@ jobs:
           test -s build/switch-smoke/tt-tegra-guest-swap.nro
           test -s build/switch-smoke/tt-tegra-guest-swap
           sha256sum build/switch-smoke/tt-tegra-guest-swap.nro build/switch-smoke/tt-tegra-guest-swap | tee ci-logs/guest-swap-sha256.txt
+      - name: Export game-free NVK archive for private native builds
+        if: inputs.generated_ppc != true
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/switch/export_nvk.sh "$RUNNER_TEMP/mesa-sdk" "$RUNNER_TEMP/masseffect-nx" ci-mesa-sdk
+      - name: Upload verified NVK dependency
+        if: inputs.generated_ppc != true
+        uses: actions/upload-artifact@v4
+        with:
+          name: tt-nvk-sdk
+          path: ci-mesa-sdk/
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload diagnostic build (not a game release)
         if: success()
         uses: actions/upload-artifact@v4
