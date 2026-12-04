@@ -28,3 +28,8 @@ Develop reusable host-side profiling schema, symbolization and analysis tools, d
 ## Current boundary
 
 007B reached intro logos and later faulted; no confirmed main menu, match or gameplay FPS. 007C is a diagnostic boot iteration, not a release or full profiler. Deep stack sampling, guest swap histogram and line tables have been added but await CI/hardware validation. Real GPU execution duration, pass timestamps, automated regression analysis and remaining instrumentation still require implementation. Stabilize and measure before architectural replacements. Maintain this charter alongside DEVNOTES and HANDOFF; it supplements rather than erases existing test gates.
+
+
+## Mandatory downloadable build contract (2026-12-04)
+
+Maintainer instruction: every successful game build must generate and upload a downloadable NRO, automatically on push or manual dispatch, without an artifact toggle. Retain matching ELF and provenance for profiling. Build repository intentionally public; uploads publicly accessible, maintainer responsible for redistribution authorization. Build workflow commit 6ae35260b5e1633d5bb5077334f6ff15be8281d8 enforces NRO header, nonempty file, both artifact upload IDs and URLs, and summary links; 14-day retention. Failed/cancelled builds are not usable test builds; compile-only SDK checks remain separate. This supersedes earlier private-only and publication opt-in decisions. No runtime changes; 008B rebuild triggered.
