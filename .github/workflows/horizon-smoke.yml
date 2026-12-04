@@ -371,6 +371,25 @@ jobs:
             ci-logs/mesa-source.txt
           if-no-files-found: error
           retention-days: 7
+      - name: Verify synthetic GPU timestamp probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s build/switch-smoke/tt-tegra-gpu-timestamps.nro
+          test -s build/switch-smoke/tt-tegra-gpu-timestamps
+          sha256sum build/switch-smoke/tt-tegra-gpu-timestamps.nro build/switch-smoke/tt-tegra-gpu-timestamps | tee ci-logs/gpu-timestamps-sha256.txt
+      - name: Upload synthetic GPU timestamp probe
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tt-tegra-gpu-timestamps
+          path: |
+            build/switch-smoke/tt-tegra-gpu-timestamps.nro
+            build/switch-smoke/tt-tegra-gpu-timestamps
+            ci-logs/gpu-timestamps-sha256.txt
+            ci-logs/mesa-source.txt
+          if-no-files-found: error
+          retention-days: 7
       - name: Verify Test 004B NRO
         if: inputs.generated_ppc == true
         shell: bash

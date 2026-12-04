@@ -154,3 +154,11 @@ target_include_directories(tt-tegra-game-host-contract PRIVATE
     $<TARGET_PROPERTY:imgui,INTERFACE_INCLUDE_DIRECTORIES>)
 rexglue_apply_target_settings(tt-tegra-game-host-contract)
 target_compile_options(tt-tegra-game-host-contract PRIVATE -ffp-contract=off -fno-strict-aliasing)
+
+# 008B synthetic GPU timestamp capability and fence retirement probe.
+add_executable(tt-tegra-gpu-timestamps gpu_timestamps.cpp)
+set_target_properties(tt-tegra-gpu-timestamps PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+target_compile_features(tt-tegra-gpu-timestamps PRIVATE cxx_std_23)
+target_compile_options(tt-tegra-gpu-timestamps PRIVATE -g1 -ffp-contract=off -fno-strict-aliasing)
+rexglue_configure_target(tt-tegra-gpu-timestamps GPU_PLUGINS xenos)
+rexglue_switch_add_nro(tt-tegra-gpu-timestamps NAME "Tegra GPU Timestamp Test" AUTHOR "Table Tennis Tegra contributors" VERSION "0.8.2")
