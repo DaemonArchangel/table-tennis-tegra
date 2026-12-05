@@ -1,0 +1,38 @@
+#version 450
+#extension GL_EXT_samplerless_texture_functions : require
+// Prototype: unscaled 1x depth-to-depth ownership transfer only.
+// The caller must prove that every destination pixel is owned by the source,
+// that every source coordinate is in bounds, and that row width is divisible
+// by 4. No color alias, scaling, MSAA, or host depth reconstruction here.
+// Binding 0 is a stencil-only sampled image view; binding 1 is scratch storage.
+// One invocation writes four stencil bytes, with no byte-store races.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 0) uniform utexture2D source_stencil;
+layout(std430, set = 0, binding = 1) writeonly buffer Scratch { uint words[]; };
+layout(push_constant) uniform Constants {
+  uint source_pitch_tiles;
+  uint dest_pitch_tiles;
+  int source_to_dest;
+  uint rect_x;
+  uint rect_y;
+  uint rect_w;
+  uint rect_h;
+} c;
+uint read_stencil(uint x, uint y) {
+  uint dst_tile = (y / 16u) * c.dest_pitch_tiles + x / 80u;
+  uint src_tile = uint(int(dst_tile) + c.source_to_dest) & 2047u;
+  uvec2 src = uvec2((src_tile % c.source_pitch_tiles) * 80u + x % 80u,
+                    (src_tile / c.source_pitch_tiles) * 16u + y % 16u);
+  return texelFetch(source_stencil, ivec2(src), 0).r & 255u;
+}
+void main() {
+  uvec2 id = gl_GlobalInvocationID.xy;
+  uint row_words = c.rect_w / 4u;
+  if (id.x >= row_words || id.y >= c.rect_h) return;
+  uint x = c.rect_x + id.x * 4u;
+  uint y = c.rect_y + id.y;
+  words[id.y * row_words + id.x] = read_stencil(x, y) |
+      (read_stencil(x + 1u, y) << 8u) |
+      (read_stencil(x + 2u, y) << 16u) |
+      (read_stencil(x + 3u, y) << 24u);
+}
